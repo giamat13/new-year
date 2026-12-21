@@ -1,16 +1,14 @@
-# Contributing to this Project
+# Contributing
 
-יש לכם רעיון לשיפור או שמצאתם תקלה? אשמח לעזרתכם!
+## Report a bug or suggest a feature
 
-## איך אפשר לעזור?
+Open an issue in this repository. For bugs, include the steps to reproduce the problem, what you expected, and what happened. For suggestions, describe the change and how it would help.
 
-### 🐛 דיווח על בעיות (Issues)
-אם מצאתם באג או שיש לכם הצעה, פתחו **Issue** חדש במאגר.
+## Submit a change
 
-### 💻 שליחת שינויים (Pull Requests)
-רוצים לתקן קוד או להוסיף פיצ'ר?
-1. בצעו **Fork** למאגר.
-2. צרו Branch חדש לשינוי שלכם.
-3. שלחו **Pull Request** (PR) עם הסבר על השינוי.
+1. Fork the repository.
+2. Create a branch for your change.
+3. Open `index.html` in a browser to test your changes.
+4. Submit a pull request explaining what you changed and why.
 
-תודה על העזרה
+Thanks for contributing!

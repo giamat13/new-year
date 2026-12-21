@@ -1,34 +1,29 @@
-# ✨ New Year Celebration Experience
-### אתר חגיגות שנה חדשה אינטראקטיבי עם אפקטים ויזואליים מתקדמים.
+# New Year Countdown
 
-פרויקט Front-end חגיגי הכולל ספירה לאחור בזמן אמת, אפקטים ויזואליים, קונפטי, ואינטראקציות עכבר דינמיות. האתר מעוצב בסגנון Glassmorphism מודרני עם דגש על חווית משתמש עשירה.
+Open [index.html](index.html) in a browser. All assets are included, so the countdown works offline.
 
----
+The countdown follows your device's local time. In the last ten seconds of December 31, each number fills the screen. Keep the page open for the midnight show. Fireworks and fountains light up the lake, confetti falls, and sparks spell out the new year.
 
-## 🚀 תכונות עיקריות (Features)
-* **ספירה לאחור חכמה:** טיימר דינמי המתעדכן כל שנייה עד לרגע השיא.
-* **מצב "ספירה סופית":** 10 שניות לפני חצות, האתר עובר למצב "דרמטי" עם ספירה ענקית על כל המסך.
-* **מערכת חלקיקים ואינטראקציה:**
-    * אפקטים צבעוניים הנוצרים בלחיצה ובאופן אוטומטי.
-    * גשם של קונפטי, אימוג'ים ובלונים מרחפים.
-    * שובל עכבר (Mouse Trail) זוהר ואפקט 3D Tilt לכרטיס המרכזי.
-* **סאונד:** אפקטים קוליים משולבים (דורש קובץ `confetti.mp3`).
-* **עיצוב רספונסיבי:** התאמה מלאה לכל סוגי המסכים.
+The greeting stays on screen throughout January 1. Opening the page later that day shows the greeting without replaying the show. On January 2, the countdown starts again for the next year.
 
-## 🛠 טכנולוגיות
-* **HTML5**
-* **CSS3** (Animations, Glassmorphism, Variables)
-* **Vanilla JavaScript** (DOM Manipulation, Particle Systems)
+## Controls
 
-## 🤝 קרדיטים ותרומה
-* **פיתוח ועיצוב:** (Giamat13).
-* **Issues ו-Pull Requests:** כלל התורמים לפרויקט.
-* **בשיתוף עם:** Gemini & Claude.
+| Action | Effect |
+| --- | --- |
+| Click or tap the sky | Launch a firework at that spot. |
+| Drag across the sky | Draw a trail of sparks. |
+| Press and hold, then release when the ring turns pink | Launch a heart-shaped firework. |
+| Move the mouse or drag on a touchscreen | Tilt the year and shift the scenery, even during the midnight show. Hover over a time unit to lift it. |
+| Hold the right mouse button and drag | Move a fountain of sparks with the pointer. |
+| Scroll the mouse wheel | Swirl the stars in the direction you scroll. |
+| Press and hold a fountain on the lake | Run that fountain until you release it. |
+| Hold `←` or `→` | Run the left or right fountain. Hold both keys to run both fountains. |
+| `Space` | Launch one firework. |
+| `M` | Turn sound on or off. |
+| `F` | Enter or exit full screen in supported browsers. |
 
----
+Sound starts muted. The page respects your device's reduced motion setting.
 
-## 📄 רישיון
-פרויקט זה מופץ תחת רישיון **MIT**. ניתן להשתמש, לשנות ולהפיץ את הקוד בחופשיות.
+## License
 
----
-*נוצר בשנת 2025*
+The code is available under the [MIT License](LICENSE). See the [Montserrat license](assets/fonts/montserrat-license.txt) for the bundled font.
