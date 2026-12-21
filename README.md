@@ -1,5 +1,7 @@
 # New Year Countdown
 
+Live at [newyear.giamat13.com](https://newyear.giamat13.com).
+
 Open [index.html](index.html) in a browser. All assets are included, so the countdown works offline.
 
 The countdown follows your device's local time. In the last ten seconds of December 31, each number fills the screen. Keep the page open for the midnight show. Fireworks and fountains light up the lake, confetti falls, and sparks spell out the new year.

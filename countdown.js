@@ -3,6 +3,7 @@
     const units = ['days', 'hours', 'minutes', 'seconds'].map(byId);
     const fx = window.fireworks;
     const pop = byId('pop');
+    const track = (name, params) => window.gtag?.('event', name, params);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const greetings = ['Happy New Year!', 'Welcome to', 'Cheers to', 'Here’s to'];
     let celebratingSince = 0;
@@ -237,11 +238,13 @@
             press.fountain = fountain;
             fx.fountain('pointer', () => nozzle(fountain));
             playSound();
+            track('fountain', { source: 'tap' });
         } else if (button === 0) {
             fx.charge(x, y);
         } else {
             fx.fountain('pointer', () => press);
             playSound();
+            track('fountain', { source: 'right_click' });
         }
     });
     document.addEventListener('pointermove', event => {
@@ -249,7 +252,11 @@
         if (press?.pointerId !== event.pointerId) return;
         press.x = event.clientX;
         press.y = event.clientY;
-        if (press.button === 0) fx.trace(press.x, press.y);
+        if (press.button === 0) {
+            fx.trace(press.x, press.y);''
+            if (!press.drawn) track('draw');
+            press.drawn = true;
+        }
     });
     document.addEventListener('pointerup', event => {
         if (press?.pointerId !== event.pointerId) return;
@@ -260,6 +267,7 @@
         const elapsed = event.timeStamp - timeStamp;
         fx.burst(x, y, Math.min(1, elapsed / 1250));
         playSound();
+        track('firework', { source: 'tap' });
     });
     document.addEventListener('pointercancel', stopPress);
     document.body.addEventListener('lostpointercapture', stopPress);
@@ -280,16 +288,20 @@
             event.preventDefault();
             fx.fountain(key, () => nozzle(fountains[key]));
             playSound();
+            track('fountain', { source: 'key' });
         } else if (key === 'Space') {
             event.preventDefault();
             fx.burst(innerWidth * (.18 + Math.random() * .64), innerHeight * .3);
             playSound();
+            track('firework', { source: 'key' });
         } else if (key === 'KeyM') {
             soundOn = !soundOn;
+            track('sound_toggle', { on: soundOn });
             if (soundOn) playSound();
             else pop.pause();
             notify(soundOn ? 'Sound on' : 'Sound muted');
         } else if (key === 'KeyF') {
+            track('fullscreen_toggle');
             try {
                 if (document.fullscreenElement) await document.exitFullscreen();
                 else await document.documentElement.requestFullscreen();

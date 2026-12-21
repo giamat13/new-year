@@ -1,0 +1,6 @@
+{
+  "name": "new-year",
+  "compatibility_date": "2026-12-21",
+  "assets": { "directory": "./" },
+  "routes": [{ "pattern": "newyear.giamat13.com", "custom_domain": true }]
+}
