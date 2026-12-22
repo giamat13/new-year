@@ -1,8 +1,9 @@
-// The old design lives on its own subdomain. Everything else is served as static files.
+// <year>.newyear.giamat13.com shows that year's design from archive/<year>/.
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname.startsWith('2026.')) url.pathname = '/classic';
+    const year = url.hostname.match(/^(\d{4})\./)?.[1];
+    if (year) url.pathname = `/archive/${year}/`;
     return env.ASSETS.fetch(new Request(url, request));
   },
 };

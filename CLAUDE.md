@@ -17,8 +17,16 @@ Static site (plain HTML, CSS and JS, no build step). Live at https://newyear.gia
 - `fireworks.js`: the fireworks canvas. It runs only while something is on screen. Exposes `window.fireworks`.
 - `scene.js`: living scenery: lake, light on the snow, aurora, lanterns, boat, smoke, snow. Coordinates in `waters` are pixels of the two paintings in `assets/`. Update them if a painting changes.
 - `tools/make_og.py`: share image. A GitHub Action refreshes its year every January 2.
-- `classic.html`: the previous design, served by `worker.js` at the root of `2026.newyear.giamat13.com`.
+- `archive/<year>/`: frozen design of that year, served by `worker.js` at the root of `<year>.newyear.giamat13.com`.
 - `.assetsignore`: files that must not be published. Add new non-site files here.
+
+## Archiving a design (once a year, by hand, only when the user asks)
+
+Do this before replacing the design. `<year>` is the year that design counted down to.
+
+1. Copy `index.html`, `style.css`, the `.js` files (not `worker.js`), `assets/`, `confetti.mp3` and `confetti.png` into `archive/<year>/`.
+2. Add `<base href="/archive/<year>/">` to the copied `index.html`, before any link.
+3. Add `<year>.newyear.giamat13.com` to `routes` in `wrangler.jsonc`.
 
 ## Testing
 
