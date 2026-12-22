@@ -287,6 +287,27 @@ footer {
     text-shadow: 0 2px 6px #01091d;
 }
 
+#sound {
+    position: fixed;
+    z-index: 2;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #ffffff40;
+    border-radius: 50%;
+    background: #020b28b3;
+    color: #fff;
+    font-size: 17px;
+    cursor: pointer;
+}
+#sound[aria-pressed="true"] { color: var(--gold); border-color: currentColor; }
+#sound:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
+
 .hint { gap: .55em; font-size: clamp(15px, 1.16vw, 19px); }
 [data-stage="final"] footer { visibility: hidden; }
 .sr-only {

@@ -19,6 +19,16 @@
         pop.play().catch(() => {}); // Browser audio policies can block playback.
     }
 
+    let awake = false;
+    let screenLock;
+    function keepAwake(wanted) {
+        if (wanted === awake) return;
+        awake = wanted;
+        // Browsers can refuse the lock, for example on low battery.
+        if (wanted) screenLock = navigator.wakeLock?.request('screen').catch(() => {});
+        else screenLock?.then(lock => lock?.release());
+    }
+
     function showTime(seconds) {
         const values = [
             Math.floor(seconds / 86400),
@@ -88,8 +98,8 @@
         if (party) {
             celebratingSince = now;
             byId('announcement').textContent = 'Happy New Year! ' + year;
-            // Reopening the page during January 1 shows the greeting only.
-            if (now - new Date(year, 0, 1).getTime() < 1000) celebrate();
+            // Returning within a minute still plays the show. Later, only the greeting appears.
+            if (now - new Date(year, 0, 1).getTime() < 60000) celebrate();
         } else {
             byId('announcement').textContent = '';
             fx.clear();
@@ -108,6 +118,9 @@
         const seconds = Math.ceil(remaining / 1000);
         const next = seconds <= 0 ? 'party' : seconds <= 10 ? 'final' : 'counting';
         if (next !== mode || byId('year').textContent !== String(year)) setStage(next, year, now);
+
+        // Keep the screen on from an hour before midnight until an hour after.
+        keepAwake(!document.hidden && Math.abs(remaining) <= 3600000);
 
         if (mode === 'counting') showTime(seconds);
         else if (mode === 'final') showDigit(seconds);
@@ -212,6 +225,20 @@
         flight.onfinish = () => spark.remove();
     }
 
+    const soundButton = byId('sound');
+    function toggleSound() {
+        soundOn = !soundOn;
+        soundButton.setAttribute('aria-pressed', soundOn);
+        track('sound_toggle', { on: soundOn });
+        if (soundOn) playSound();
+        else pop.pause();
+        notify(soundOn ? 'Sound on' : 'Sound muted');
+    }
+    soundButton.addEventListener('click', event => {
+        toggleSound();
+        if (event.detail) soundButton.blur(); // After a tap or click, Space launches fireworks again.
+    });
+
     // Capture the pointer so dragging across the digits still draws one stroke.
     let press;
     function stopPress() {
@@ -227,7 +254,7 @@
 
     document.addEventListener('contextmenu', event => event.preventDefault());
     document.addEventListener('pointerdown', event => {
-        if (!event.isPrimary || ![0, 2].includes(event.button)) return;
+        if (!event.isPrimary || ![0, 2].includes(event.button) || soundButton.contains(event.target)) return;
         event.preventDefault();
         stopPress();
         const { clientX: x, clientY: y, pointerId, timeStamp, button } = event;
@@ -253,7 +280,7 @@
         press.x = event.clientX;
         press.y = event.clientY;
         if (press.button === 0) {
-            fx.trace(press.x, press.y);''
+            fx.trace(press.x, press.y);
             if (!press.drawn) track('draw');
             press.drawn = true;
         }
@@ -290,16 +317,13 @@
             playSound();
             track('fountain', { source: 'key' });
         } else if (key === 'Space') {
+            if (event.target === soundButton) return;
             event.preventDefault();
             fx.burst(innerWidth * (.18 + Math.random() * .64), innerHeight * .3);
             playSound();
             track('firework', { source: 'key' });
         } else if (key === 'KeyM') {
-            soundOn = !soundOn;
-            track('sound_toggle', { on: soundOn });
-            if (soundOn) playSound();
-            else pop.pause();
-            notify(soundOn ? 'Sound on' : 'Sound muted');
+            toggleSound();
         } else if (key === 'KeyF') {
             track('fullscreen_toggle');
             try {
@@ -317,6 +341,7 @@
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             clearTimeout(wakeup);
+            keepAwake(false);
             stopGestures();
             pop.pause();
         } else update();

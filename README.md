@@ -4,9 +4,9 @@ Live at [newyear.giamat13.com](https://newyear.giamat13.com).
 
 Open [index.html](index.html) in a browser. All assets are included, so the countdown works offline.
 
-The countdown follows your device's local time. In the last ten seconds of December 31, each number fills the screen. Keep the page open for the midnight show. Fireworks and fountains light up the lake, confetti falls, and sparks spell out the new year.
+The countdown follows your device's local time. In the last ten seconds of December 31, each number fills the screen. Keep the page open for the midnight show. From an hour before midnight, the screen stays on in supported browsers. Fireworks and fountains light up the lake, confetti falls, and sparks spell out the new year.
 
-The greeting stays on screen throughout January 1. Opening the page later that day shows the greeting without replaying the show. On January 2, the countdown starts again for the next year.
+The greeting stays on screen throughout January 1. Opening the page within the first minute still plays the show. Later that day, only the greeting appears. On January 2, the countdown starts again for the next year.
 
 ## Controls
 
@@ -21,7 +21,7 @@ The greeting stays on screen throughout January 1. Opening the page later that d
 | Press and hold a fountain on the lake | Run that fountain until you release it. |
 | Hold `←` or `→` | Run the left or right fountain. Hold both keys to run both fountains. |
 | `Space` | Launch one firework. |
-| `M` | Turn sound on or off. |
+| `M` or the speaker button | Turn sound on or off. |
 | `F` | Enter or exit full screen in supported browsers. |
 
 Sound starts muted. The page respects your device's reduced motion setting.
