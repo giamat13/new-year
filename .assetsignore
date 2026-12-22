@@ -12,3 +12,4 @@ LICENSE
 .gitignore
 .assetsignore
 tools
+worker.js
