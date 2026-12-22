@@ -56,6 +56,9 @@ body {
     bottom: 0;
     transform: translateX(-50%);
 }
+#lake { position: absolute; left: 0; width: 100%; }
+#aurora { position: absolute; left: 0; top: 0; width: 100%; height: 62%; mix-blend-mode: screen; }
+#flash { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: color-dodge; }
 picture img { display: block; width: 100%; height: 100%; }
 .fountain {
     position: absolute;
@@ -76,6 +79,7 @@ picture img { display: block; width: 100%; height: 100%; }
 }
 
 #fireworks { position: fixed; z-index: 1; }
+#air { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 #stars { position: fixed; z-index: -1; overflow: visible; }
 #stars i {
     position: absolute;
@@ -229,6 +233,56 @@ h1, p { margin: 0; }
     height: 300%;
 }
 
+/* After midnight the year becomes a block of polished gold with a glow behind it. */
+/* The box hugs the digits, so the glints fit years of any width. The grid centers even the widest. */
+[data-stage="party"] h1 { display: grid; grid-template-columns: 100%; justify-items: center; }
+[data-stage="party"] .year { width: max-content; margin-inline: 0; font-size: calc(var(--clock-width) * .4); margin-bottom: 4%; }
+[data-stage="party"] #year {
+    background-image: linear-gradient(176deg, #fff9dc 16%, #ffdc7e 36%, #f7ae3c 50%, #d9851f 54%, #ffc75c 62%, #fff0bd 80%, #ffd06a 92%);
+    filter: none;
+    letter-spacing: -.015em;
+}
+[data-stage="party"] .year::before, [data-stage="party"] .year::after {
+    content: attr(data-year) / "";
+    position: absolute;
+    inset: 0;
+    letter-spacing: -.015em;
+}
+[data-stage="party"] .year::before {
+    z-index: -1;
+    color: #7c3d0b;
+    text-shadow:
+        0 .008em #a9600f, 0 .016em #9a540d, 0 .024em #8a490c, 0 .032em #763b0a, 0 .04em #5f2e09, 0 .048em #4a2208,
+        0 .09em .09em #020820cc, 0 0 .16em #ffb74d99, 0 0 .5em #ff952e80;
+}
+[data-stage="party"] .year::after {
+    background: linear-gradient(112deg, transparent 44%, #fffffff0 50%, transparent 56%) 130% 0 / 320% 100% no-repeat;
+    background-clip: text;
+    color: transparent;
+    animation: sheen 6s 2.8s ease-in-out infinite;
+}
+@keyframes sheen {
+    0% { background-position: 130% 0; }
+    30%, 100% { background-position: -30% 0; }
+}
+
+.glint { display: none; }
+[data-stage="party"] .glint {
+    display: block;
+    position: absolute;
+    width: .24em;
+    height: .24em;
+    margin: -.12em;
+    opacity: 0;
+    background: radial-gradient(closest-side, #fff 6%, #ffe9b080 22%, transparent 70%);
+    clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%);
+    animation: glint 3.6s infinite;
+}
+@keyframes glint {
+    0%, 34%, 100% { opacity: 0; transform: scale(.2) rotate(0); }
+    16% { opacity: 1; transform: scale(1) rotate(35deg); }
+}
+
 #timer { display: flex; gap: var(--gap); }
 .unit {
     width: var(--panel);
@@ -363,6 +417,7 @@ footer {
     main { padding: 0 0 4svh; }
     .heading { font-size: 18px; }
     .year { font-size: calc(var(--clock-width) * .32); margin: 0; }
+    [data-stage="party"] .year { font-size: calc(var(--clock-width) * .34); margin-bottom: 2%; }
     footer { padding-block: 4px 10px; }
     .hint { font-size: 13px; }
 }

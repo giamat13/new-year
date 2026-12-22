@@ -10,6 +10,7 @@
     let mode;
     let wakeup;
     let fountainTimer;
+    let reveal = [];
 
     let soundOn = false;
     pop.volume = 0.4;
@@ -69,11 +70,13 @@
             for (const key of Object.keys(fountains)) fx.stopFountain('midnight' + key);
         }, 4200);
         const year = byId('year');
-        year.getAnimations().forEach(animation => animation.cancel());
         fx.writeYear(year.textContent, year);
-        year.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 650, delay: 1750, fill: 'backwards',
-        });
+        const fade = [{ opacity: 0 }, { opacity: 1 }];
+        const timing = { duration: 650, delay: 1750, fill: 'backwards' };
+        reveal = [
+            year.animate(fade, timing),
+            year.parentNode.animate(fade, { ...timing, pseudoElement: '::before' }),
+        ];
     }
 
     function setStage(next, year, now) {
@@ -88,13 +91,13 @@
         byId('digit').hidden = !final;
         byId('digit').textContent = '';
         byId('headline').textContent = party ? greetings[0] : 'Counting down to';
-        byId('year').textContent = year;
+        byId('year').textContent = byId('year').parentNode.dataset.year = year;
         byId('target').dateTime = year + '-01-01T00:00';
         byId('date').textContent = 'January 1, ' + year;
         document.title = party ? 'Happy New Year! ' + year : 'Countdown to ' + year;
 
         byId('target').hidden = final;
-        byId('year').getAnimations().forEach(animation => animation.cancel());
+        reveal.forEach(animation => animation.cancel());
         if (party) {
             celebratingSince = now;
             byId('announcement').textContent = 'Happy New Year! ' + year;
@@ -146,6 +149,16 @@
         star.style.animationDelay = Math.random() * -8 + 's';
         sky.append(star);
     }
+
+    // Glints on the edges of the golden year, shown only in the new year.
+    [[7, 24], [24, 80], [33, 18], [47, 72], [57, 22], [73, 84], [80, 20], [95, 27]].forEach(([x, y], index) => {
+        const glint = document.createElement('i');
+        glint.className = 'glint';
+        glint.style.left = x + '%';
+        glint.style.top = y + '%';
+        glint.style.animationDelay = 2.6 + index * 1.37 % 3.6 + 's';
+        byId('year').parentNode.append(glint);
+    });
 
     const hint = byId('hint');
     const tips = [

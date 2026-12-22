@@ -28,6 +28,7 @@
         gtag('js', new Date());
     </script>
     <script defer src="fireworks.js"></script>
+    <script defer src="scene.js"></script>
     <script defer src="countdown.js"></script>
 </head>
 <body>
@@ -37,11 +38,15 @@
                 <source media="(max-aspect-ratio: 9/10)" srcset="assets/midnight-portrait.webp">
                 <img src="assets/midnight.webp" alt="" fetchpriority="high">
             </picture>
+            <canvas id="aurora" width="220" height="100" hidden></canvas>
+            <canvas id="flash" width="96" height="54" hidden></canvas>
+            <canvas id="lake" hidden></canvas>
             <img class="fountain" id="leftFountain" src="assets/fountain.webp" alt="">
             <img class="fountain" id="rightFountain" src="assets/fountain.webp" alt="">
         </div>
     </div>
     <div id="stars" aria-hidden="true"></div>
+    <canvas id="air" aria-hidden="true" hidden></canvas>
     <canvas id="fireworks" aria-hidden="true"></canvas>
 
     <main>

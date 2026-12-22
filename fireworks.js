@@ -3,6 +3,7 @@
     const ctx = canvas.getContext('2d');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const random = (low, high) => low + Math.random() * (high - low);
+    const pick = list => list[Math.floor(Math.random() * list.length)];
     const shells = [];
     const trail = [];
     const jets = [];
@@ -13,6 +14,11 @@
     let lettering;
     let frame = 0;
     let size;
+    let previous;
+    let pace;
+    let lean;
+    let scaleX;
+    let scaleY;
 
     // Cache the soft light around each spark instead of blurring every frame.
     function light(color) {
@@ -27,7 +33,26 @@
         glow.addColorStop(1, color + '00');
         brush.fillStyle = glow;
         brush.fillRect(0, 0, 64, 64);
-        return { color, sprite };
+        // A tapered streak, dim at the tail and hot at the head. Stretching it is far cheaper than stroking paths.
+        const streak = document.createElement('canvas');
+        streak.width = 128;
+        streak.height = 8;
+        const pen = streak.getContext('2d');
+        const heat = pen.createLinearGradient(0, 0, 128, 0);
+        heat.addColorStop(0, color + '00');
+        heat.addColorStop(0.5, color + '80');
+        heat.addColorStop(0.9, color);
+        heat.addColorStop(1, '#fff3d6');
+        pen.fillStyle = heat;
+        for (const width of [6, 3.4, 1.6]) {
+            pen.globalAlpha = width > 5 ? 0.25 : 0.6;
+            pen.beginPath();
+            pen.moveTo(0, 4);
+            pen.lineTo(128, 4 - width / 2);
+            pen.lineTo(128, 4 + width / 2);
+            pen.fill();
+        }
+        return { color, sprite, streak };
     }
 
     const gold = light('#ffbb52');
@@ -35,14 +60,18 @@
     const peach = light('#ff946c');
     const ice = light('#80caff');
     const rose = light('#ff688a');
-    const palette = [gold, ivory, gold, peach, ice];
-    const colors = [gold, ice, rose, light('#68ffce'), light('#bd88ff'), peach];
+    const mint = light('#68ffce');
+    const violet = light('#bd88ff');
+    const palette = [gold, gold, peach, ice, rose, mint, violet];
+    const colors = [gold, ice, rose, mint, violet, peach];
 
     function resize() {
         const scale = Math.min(devicePixelRatio, 2, Math.sqrt(3000000 / (innerWidth * innerHeight)));
         canvas.width = Math.round(innerWidth * scale);
         canvas.height = Math.round(innerHeight * scale);
-        ctx.scale(canvas.width / innerWidth, canvas.height / innerHeight);
+        scaleX = canvas.width / innerWidth;
+        scaleY = canvas.height / innerHeight;
+        unrotate();
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         size = Math.max(80, Math.min(innerWidth, innerHeight, 1050) * 0.22);
@@ -52,41 +81,102 @@
     function start() {
         if (!frame) {
             resize();
+            previous = 0;
+            pace = 16;
+            lean = false;
             window.addEventListener('resize', resize);
             frame = requestAnimationFrame(draw);
         }
         return performance.now();
     }
 
-    function shell(x, y, time, radius, tint, { launch = false, heart = false } = {}) {
-        const rays = [];
-        const count = heart ? 168 : Math.round(Math.min(138, 48 + radius * 0.43));
+    // Evenly spaced points on a parametric heart, flipped for canvas coordinates.
+    const heartShape = (() => {
+        const outline = [];
+        let length = 0;
+        for (let i = 0; i <= 720; ++i) {
+            const a = i * Math.PI / 360;
+            const x = Math.sin(a) ** 3;
+            const y = (-13 * Math.cos(a) + 5 * Math.cos(2 * a) + 2 * Math.cos(3 * a) + Math.cos(4 * a) - 3) / 16;
+            if (i) length += Math.hypot(x - outline[i - 1].x, y - outline[i - 1].y);
+            outline.push({ x, y, length });
+        }
+        return Array.from({ length: 150 }, (_, i) => outline.find(point => point.length >= length * i / 150));
+    })();
+
+    // Six arms with two pairs of branches, all opening at the same pace.
+    const snowflakeShape = Array.from({ length: 6 }, (_, arm) => {
+        const points = [];
+        const add = (along, across) => {
+            const a = arm * Math.PI / 3 - Math.PI / 2;
+            points.push({ x: along * Math.cos(a) - across * Math.sin(a), y: along * Math.sin(a) + across * Math.cos(a) });
+        };
+        for (let i = 1; i <= 13; ++i) add(i / 13, 0);
+        for (const [root, reach] of [[0.42, 0.24], [0.68, 0.2]]) {
+            for (let i = 1; i <= 4; ++i) {
+                for (const side of [-1, 1]) add(root + reach * i / 4 * 0.6, side * reach * i / 4 * 0.8);
+            }
+        }
+        return points;
+    }).flat();
+    const shapes = { heart: heartShape, snowflake: snowflakeShape };
+
+    // Relative ray count, gravity, trail length in seconds, lifetime, and the share of rays in the inner core.
+    const styles = {
+        peony: { count: 1, gravity: 0.13, trail: 0.75, life: 2.2, core: 0 },
+        double: { count: 1.15, gravity: 0.13, trail: 0.62, life: 2.2, core: 0.36 },
+        willow: { count: 0.75, gravity: 0.115, trail: 1.9, life: 3.4, core: 0 },
+        heart: { count: 1, gravity: 0.07, trail: 0.2, life: 2.2, core: 0 },
+        snowflake: { count: 1, gravity: 0.03, trail: 0.1, life: 2.4, core: 0 },
+    };
+
+    function shell(x, y, time, radius, tint, { launch = false, kind = 'peony' } = {}) {
+        const style = styles[kind];
+        const shape = shapes[kind];
+        const count = shape ? shape.length
+            : Math.round(Math.min(190, 70 + radius * 0.6) * style.count);
+        const coreTint = tint === ice || tint === violet ? gold : tint === rose ? ivory : ice;
+        // Rays in a group share one lifetime, so each trail segment is a single stroke.
+        const groups = Array.from({ length: 8 }, (_, i) => {
+            const core = i < Math.round(8 * style.core);
+            return {
+                core, rays: [], tint: core ? coreTint : i === 7 ? ivory : tint,
+                life: style.life * random(0.72, 0.98), trail: style.trail * random(0.8, 1.2),
+            };
+        });
         for (let i = 0; i < count; ++i) {
-            const angle = (i + Math.random()) * Math.PI * 2 / count;
+            const group = groups[i % groups.length];
             let dx, dy;
-            if (heart) {
-                // A parametric heart with its vertical axis flipped for canvas coordinates.
-                dx = radius * Math.sin(angle) ** 3;
-                dy = radius * (-13 * Math.cos(angle) + 5 * Math.cos(2 * angle)
-                    + 2 * Math.cos(3 * angle) + Math.cos(4 * angle) - 3) / 16;
+            if (shape) {
+                dx = radius * shape[i].x * random(0.98, 1.02);
+                dy = radius * shape[i].y * random(0.98, 1.02);
             } else {
-                const speed = radius * random(0.75, 1.1) * Math.sqrt(1 - Math.random() ** 2);
+                const angle = (i + Math.random()) * Math.PI * 2 / count;
+                const speed = radius * (group.core ? 0.46 : 1) * random(0.82, 1.1) * Math.sqrt(1 - Math.random() ** 2);
                 dx = Math.cos(angle) * speed;
                 dy = Math.sin(angle) * speed;
             }
-            rays.push({
-                dx, dy, life: random(heart ? 1.65 : 1.1, 1.98),
-                phase: random(0, 6.28), shed: random(0.1, 1.15),
-                length: random(0.2, 0.52), tint: Math.random() < 0.24 ? ivory : tint,
-            });
+            group.rays.push({ dx, dy, phase: random(0, 6.28), shed: random(0.1, style.life - 1) });
         }
-        if (shells.length >= 10) shells.shift();
-        shells.push({ x, y, time, radius, tint, rays, launch });
+        if (shells.length >= 24) shells.shift();
+        shells.push({ x, y, time, radius, tint, groups, launch, gravity: radius * style.gravity, life: style.life });
     }
 
     function glow(tint, x, y, diameter, alpha, target = ctx) {
         target.globalAlpha = alpha;
         target.drawImage(tint.sprite, x - diameter / 2, y - diameter / 2, diameter, diameter);
+    }
+
+    // Draws part of a streak between two points. Call unrotate() after the last one.
+    function streak(tint, fromX, fromY, toX, toY, width, start, end) {
+        const dx = toX - fromX;
+        const dy = toY - fromY;
+        const across = width / (Math.hypot(dx, dy) || 1);
+        ctx.setTransform(scaleX * dx, scaleY * dy, -scaleX * dy * across, scaleY * dx * across, scaleX * fromX, scaleY * fromY);
+        ctx.drawImage(tint.streak, start * 128, 0, (end - start) * 128, 8, 0, -0.5, 1, 1);
+    }
+    function unrotate() {
+        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     }
 
     function charge(x, y) {
@@ -163,13 +253,9 @@
             const px = x + drift * t;
             const py = y + height * 4 * t * (t - 0.91);
             const fade = Math.min(1, (1 - age) * 3) * (still ? 0.35 : 1);
-            ctx.strokeStyle = tint.color;
-            ctx.lineWidth = 1.3;
-            ctx.globalAlpha = fade * 0.65;
-            ctx.beginPath();
-            ctx.moveTo(x + drift * tail, y + height * 4 * tail * (tail - 0.91));
-            ctx.lineTo(px, py);
-            ctx.stroke();
+            ctx.globalAlpha = fade * 0.8;
+            streak(tint, x + drift * tail, y + height * 4 * tail * (tail - 0.91), px, py, 4, 0, 1);
+            unrotate();
             glow(tint, px, py, 16, fade);
         }
     }
@@ -325,57 +411,85 @@
         }
     }
 
-    function bloom({ x, y, radius, tint, rays }, t, opacity) {
-        const gravity = radius * 0.11;
-        const travel = 1 - Math.exp(-2.65 * t);
-        glow(tint, x, y, radius * (0.4 + travel * 1.6), opacity * Math.exp(-3.5 * t));
-        ctx.fillStyle = '#ffedc1';
-
-        for (const ray of rays) {
-            const { dx, dy, life, phase, shed } = ray;
-            const shimmer = 0.7 + 0.3 * Math.sin(phase + t * 32);
-            if (t < life) {
-                const px = x + dx * travel;
-                const py = y + dy * travel + gravity * t * t;
-                const tail = Math.max(0, t - ray.length);
-                const behind = 1 - Math.exp(-2.65 * tail);
-                const fade = opacity * Math.min(1, (life - t) * 1.6);
-                ctx.strokeStyle = ray.tint.color;
-                ctx.globalAlpha = fade * (0.16 + 0.44 * shimmer);
-                ctx.lineWidth = 1.4 - t * 0.5;
-                ctx.beginPath();
-                ctx.moveTo(x + dx * behind, y + dy * behind + gravity * tail * tail);
-                ctx.lineTo(px, py);
-                ctx.stroke();
-                glow(ray.tint, px, py, 7 + 11 * shimmer, fade * shimmer);
-                for (let i = 1; i <= 4; i++) {
-                    const age = t - i * ray.length * 0.27;
-                    if (age < 0) break;
-                    const dist = 1 - Math.exp(-2.65 * age);
-                    ctx.globalAlpha = fade * (1 - i * 0.17) * shimmer;
-                    ctx.fillRect(x + dx * dist + 2 * Math.cos(phase * i),
-                        y + dy * dist + gravity * age * age + 2 * Math.sin(phase * i), 1.4, 1.4);
+    const SEGMENTS = 8;
+    function bloom({ x, y, radius, tint, groups, gravity, life }, t, opacity) {
+        glow(tint, x, y, radius * (1.1 + t * 1.8), opacity * Math.exp(-4.5 * t));
+        const reach = [];
+        const drop = [];
+        for (const group of groups) {
+            const { rays } = group;
+            if (t < group.life) {
+                const fade = opacity * Math.min(1, (group.life - t) * 1.5);
+                for (let k = 0; k <= SEGMENTS; ++k) {
+                    const age = Math.max(0, t - group.trail * (1 - k / SEGMENTS));
+                    reach[k] = 1 - Math.exp(-2.65 * age);
+                    drop[k] = gravity * age * age;
+                }
+                // Short trails are nearly straight. Long ones need more pieces to bend with gravity.
+                ctx.globalAlpha = fade;
+                const step = group.trail <= 1 ? 4 : lean ? 2 : 1;
+                for (let k = step; k <= SEGMENTS; k += step) {
+                    const j = k - step;
+                    for (const { dx, dy } of rays) {
+                        streak(group.tint, x + dx * reach[j], y + dy * reach[j] + drop[j],
+                            x + dx * reach[k], y + dy * reach[k] + drop[k], 5, j / SEGMENTS, k / SEGMENTS);
+                    }
+                }
+                unrotate();
+                ctx.fillStyle = '#fff1cf';
+                for (const { dx, dy, phase } of rays) {
+                    const shimmer = 0.7 + 0.3 * Math.sin(phase + t * 32);
+                    glow(group.tint, x + dx * reach[SEGMENTS], y + dy * reach[SEGMENTS] + drop[SEGMENTS],
+                        7 + 9 * shimmer, fade * shimmer);
+                    if (lean) continue;
+                    // Glitter crackles along the trail behind each spark.
+                    for (let k = 1; k < SEGMENTS; k += 2) {
+                        const spark = Math.sin(phase * (k + 3) + t * 23);
+                        if (spark < 0.2) continue;
+                        ctx.globalAlpha = fade * spark * k / SEGMENTS;
+                        ctx.fillRect(x + dx * reach[k] + 2.5 * Math.cos(phase * k),
+                            y + dy * reach[k] + drop[k] + 2.5 * Math.sin(phase * k), 1.5, 1.5);
+                    }
                 }
             }
 
+            if (lean) continue;
             // A drifting ember breaks away from each trail and lingers after it fades.
-            const drift = t - shed;
-            if (drift > 0 && drift < 1) {
+            for (const { dx, dy, phase, shed } of rays) {
+                const drift = t - shed;
+                if (drift <= 0 || drift >= 1) continue;
                 const distance = 1 - Math.exp(-2.65 * shed) + drift * 0.09;
-                const px = x + dx * distance + Math.sin(phase) * drift * 7;
-                const py = y + dy * distance + gravity * (t * t + drift * drift);
-                glow(ivory, px, py, 9, opacity * shimmer * (1 - drift));
+                const shimmer = 0.6 + 0.4 * Math.sin(phase + t * 27);
+                glow(ivory, x + dx * distance + Math.sin(phase) * drift * 7,
+                    y + dy * distance + gravity * (shed * shed + drift * (1 + shed)), 8,
+                    opacity * shimmer * (1 - drift));
             }
         }
     }
 
+    // Light that the bursts cast on the scenery.
+    function lights() {
+        const now = performance.now();
+        const list = [];
+        for (const { x, y, time, tint, radius } of shells) {
+            const age = (now - time) / 1000;
+            const power = Math.min(1, age * 14) * Math.exp(-1.9 * age) * Math.min(1.2, radius / size);
+            if (age > 0 && power > 0.02) list.push({ x, y, tint, power });
+        }
+        return list;
+    }
+
     function draw(now) {
         const still = reduced.matches;
+        // A device that falls behind drops the fine glitter until the sky is quiet again.
+        if (previous) pace += (Math.min(100, now - previous) - pace) * 0.1;
+        previous = now;
+        lean ||= pace > 26;
         ctx.clearRect(0, 0, innerWidth, innerHeight);
         for (let i = shells.length - 1; i >= 0; i--) {
             const item = shells[i];
             const age = (now - item.time) / 1000;
-            if (age >= (still ? 0.75 : 2.15)) {
+            if (age >= (still ? 0.75 : item.life)) {
                 shells.splice(i, 1);
             } else if (age < 0) {
                 if (item.launch && !still) rocket(item, age);
@@ -425,8 +539,10 @@
         const now = start();
         const heart = power >= 1;
         const radius = size * (heart ? 1.42 : random(0.9, 1.2) + power * 0.36);
-        const tint = heart ? rose : palette[Math.floor(Math.random() * palette.length)];
-        shell(x, y, now, radius, tint, { heart });
+        // The grand effects first appear at midnight.
+        const party = document.body.dataset.stage === 'party';
+        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake'] : ['peony']);
+        shell(x, y, now, radius, heart ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette), { kind });
     }
 
     function writeYear(year, element) {
@@ -462,23 +578,27 @@
         const portrait = innerHeight > innerWidth;
         const sideY = portrait ? 0.6 : 0.43;
         const sequence = [
-            [0, 0.18, portrait ? 0.19 : 0.31, 1, gold],
-            [550, 0.82, portrait ? 0.21 : 0.25, 1.1, peach],
-            [950, 0.84, sideY, 0.62, ivory], [1350, 0.16, sideY, 0.72, ice],
-            [1850, 0.5, 0.12, 0.82, ivory], [2450, 0.14, 0.24, 1.2, gold],
-            [2600, 0.86, portrait ? 0.23 : 0.33, 1.15, gold],
+            [0, 0.18, portrait ? 0.19 : 0.31, 1.1, gold, 'double'],
+            [550, 0.82, portrait ? 0.21 : 0.25, 1.2, peach, 'double'],
+            [950, 0.84, sideY, 0.7, ice, 'peony'], [1350, 0.16, sideY, 0.8, mint, 'peony'],
+            [1850, 0.5, 0.12, 0.85, violet, 'double'], [2450, 0.14, 0.24, 1.25, gold, 'willow'],
+            [2600, 0.86, portrait ? 0.23 : 0.33, 1.2, rose, 'double'],
+            [3500, 0.27, 0.19, 1, ice, 'snowflake'], [3800, 0.74, 0.17, 1, ice, 'snowflake'],
+            [4600, 0.1, 0.36, 0.9, violet, 'peony'], [4800, 0.9, 0.3, 0.95, mint, 'double'],
+            [5700, 0.2, 0.22, 1.35, gold, 'willow'], [5850, 0.8, 0.22, 1.35, gold, 'willow'],
+            [6000, 0.5, 0.1, 1.1, gold, 'willow'],
         ];
-        for (const [delay, x, y, scale, tint] of sequence) {
+        for (const [delay, x, y, scale, tint, kind] of sequence) {
             if (reduced.matches && delay > 550) break;
             shell(x * innerWidth, y * innerHeight, now + (reduced.matches ? 0 : delay),
-                size * scale, tint, { launch: delay > 0 });
+                size * scale, tint, { launch: delay > 0, kind });
         }
         if (reduced.matches) return;
-        confetti = Array.from({ length: Math.min(65, innerWidth / 14) }, () => ({
-            time: now + random(0, 1900), x: Math.random() * innerWidth,
-            duration: random(2200, 2850), phase: random(0, 6.28),
+        confetti = Array.from({ length: Math.min(130, innerWidth / 8) }, () => ({
+            time: now + random(0, 4200), x: Math.random() * innerWidth,
+            duration: random(2600, 3900), phase: random(0, 6.28),
         }));
     }
 
-    window.fireworks = { burst, show, writeYear, charge, trace, release, fountain, stopFountain, swirl, clear };
+    window.fireworks = { burst, show, writeYear, charge, trace, release, fountain, stopFountain, swirl, clear, lights };
 })();

@@ -7,6 +7,7 @@ redirect
 wrangler.jsonc
 README.md
 CONTRIBUTING.md
+CLAUDE.md
 LICENSE
 .gitignore
 .assetsignore
