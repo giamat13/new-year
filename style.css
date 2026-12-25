@@ -341,7 +341,7 @@ footer {
     text-shadow: 0 2px 6px #01091d;
 }
 
-#sound {
+#sound, #share {
     position: fixed;
     z-index: 2;
     top: max(14px, env(safe-area-inset-top));
@@ -358,8 +358,9 @@ footer {
     font-size: 17px;
     cursor: pointer;
 }
+#share { right: calc(max(14px, env(safe-area-inset-right)) + 54px); }
 #sound[aria-pressed="true"] { color: var(--gold); border-color: currentColor; }
-#sound:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#sound:focus-visible, #share:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
 
 .hint { gap: .55em; font-size: clamp(15px, 1.16vw, 19px); }

@@ -252,6 +252,32 @@
         if (event.detail) soundButton.blur(); // After a tap or click, Space launches fireworks again.
     });
 
+    // The share sheet where the browser has one, otherwise copy the link.
+    const shareButton = byId('share');
+    const link = document.querySelector('link[rel="canonical"]').href;
+    async function share() {
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: document.title, text: 'Count down to midnight with fireworks', url: link });
+                track('share', { method: 'sheet' });
+                return;
+            } catch (error) {
+                if (error.name === 'AbortError') return; // The visitor closed the sheet.
+            }
+        }
+        try {
+            await navigator.clipboard.writeText(link);
+            notify('Link copied');
+            track('share', { method: 'copy' });
+        } catch {
+            notify(link);
+        }
+    }
+    shareButton.addEventListener('click', event => {
+        share();
+        if (event.detail) shareButton.blur();
+    });
+
     // Capture the pointer so dragging across the digits still draws one stroke.
     let press;
     function stopPress() {
@@ -267,7 +293,7 @@
 
     document.addEventListener('contextmenu', event => event.preventDefault());
     document.addEventListener('pointerdown', event => {
-        if (!event.isPrimary || ![0, 2].includes(event.button) || soundButton.contains(event.target)) return;
+        if (!event.isPrimary || ![0, 2].includes(event.button) || event.target.closest('button')) return;
         event.preventDefault();
         stopPress();
         const { clientX: x, clientY: y, pointerId, timeStamp, button } = event;
@@ -330,7 +356,7 @@
             playSound();
             track('fountain', { source: 'key' });
         } else if (key === 'Space') {
-            if (event.target === soundButton) return;
+            if (event.target.closest?.('button')) return;
             event.preventDefault();
             fx.burst(innerWidth * (.18 + Math.random() * .64), innerHeight * .3);
             playSound();

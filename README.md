@@ -22,6 +22,7 @@ The greeting stays on screen throughout January 1. Opening the page within the f
 | Hold `←` or `→` | Run the left or right fountain. Hold both keys to run both fountains. |
 | `Space` | Launch one firework. |
 | `M` or the speaker button | Turn sound on or off. |
+| The share button | Open the device's share menu, or copy the link where there is none. |
 | `F` | Enter or exit full screen in supported browsers. |
 
 Sound starts muted. The page respects your device's reduced motion setting.
