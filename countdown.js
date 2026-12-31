@@ -86,6 +86,7 @@
         const party = next === 'party';
         mode = next;
         document.body.dataset.stage = mode;
+        if (final) track('final_countdown', { year });
         byId('welcome').hidden = final;
         byId('timer').hidden = party;
         byId('greeting').hidden = !party;
@@ -103,7 +104,10 @@
             celebratingSince = now;
             byId('announcement').textContent = 'Happy New Year! ' + year;
             // Returning within a minute still plays the show. Later, only the greeting appears.
-            if (now - new Date(year, 0, 1).getTime() < 60000) celebrate();
+            if (now - new Date(year, 0, 1).getTime() < 60000) {
+                track('midnight', { year }); // Analytics: who was here as the year turned.
+                celebrate();
+            }
         } else {
             byId('announcement').textContent = '';
             fx.clear();
@@ -238,6 +242,8 @@
         ], { duration: 400 + Math.random() * 320, easing: 'ease-out' });
         flight.onfinish = () => spark.remove();
     }
+
+    byId('edition').addEventListener('click', () => track('open_edition'));
 
     const soundButton = byId('sound');
     function toggleSound() {

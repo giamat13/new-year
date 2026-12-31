@@ -401,6 +401,7 @@
 
         function triggerFinalCountdown() {
             isFinalCountdown = true;
+            gtag('event', 'final_countdown', { year: nextYear });
             const bigDisplay = document.getElementById('bigCountdown');
             card.style.opacity = '0';
             card.style.pointerEvents = 'none';
@@ -433,6 +434,7 @@
         function startCelebration() {
             if (isCelebrating) return;
             isCelebrating = true;
+            if (Date.now() - targetDate < 60000) gtag('event', 'midnight', { year: nextYear });
             document.getElementById('titleText').textContent = greetings[0];
             document.getElementById('yearDisplay').textContent = nextYear;
             document.getElementById('msgText').textContent = "שתהיה לכם שנה של הגשמה, אושר והמון רגעים קסומים!";
@@ -534,6 +536,7 @@
         });
 
         window.addEventListener('mousedown', (e) => {
+            gtag('event', 'firework', { source: 'tap' });
             createFirework(e.clientX, e.clientY, 1.2);
             for(let i=0; i<10; i++) createConfetti();
             playConfettiSound(); // צליל בלחיצה
