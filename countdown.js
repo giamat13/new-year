@@ -245,6 +245,7 @@
     }
 
     byId('edition').addEventListener('click', () => track('open_edition'));
+    byId('garmin').addEventListener('click', () => track('open_garmin'));
 
     const soundButton = byId('sound');
     function toggleSound() {
