@@ -158,6 +158,47 @@
         }
     }
 
+    // Where the new year has already arrived, and where it lands next, from east to west.
+    const cities = [['Kiribati', 'Pacific/Kiritimati'], ['Auckland', 'Pacific/Auckland'], ['Sydney', 'Australia/Sydney'],
+        ['Tokyo', 'Asia/Tokyo'], ['Beijing', 'Asia/Shanghai'], ['Bangkok', 'Asia/Bangkok'], ['Delhi', 'Asia/Kolkata'],
+        ['Dubai', 'Asia/Dubai'], ['Jerusalem', 'Asia/Jerusalem'], ['Paris', 'Europe/Paris'], ['London', 'Europe/London'],
+        ['Rio', 'America/Sao_Paulo'], ['New York', 'America/New_York'], ['Mexico City', 'America/Mexico_City'],
+        ['Los Angeles', 'America/Los_Angeles'], ['Honolulu', 'Pacific/Honolulu']];
+    let arrivals;
+    let arrivalsYear;
+
+    function midnightIn(timeZone, year) {
+        const utc = Date.UTC(year, 0, 1);
+        const format = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23',
+            year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+        const offset = at => {
+            const part = Object.fromEntries(format.formatToParts(at).map(p => [p.type, +p.value]));
+            return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute) - at;
+        };
+        return utc - offset(utc - offset(utc));
+    }
+
+    function showWorld(year, now) {
+        if (arrivalsYear !== year) {
+            arrivalsYear = year;
+            try {
+                arrivals = cities.map(([name, zone]) => ({ name, at: midnightIn(zone, year) })).sort((a, b) => a.at - b.at);
+            } catch {
+                arrivals = []; // A browser without time zone data.
+            }
+        }
+        const index = arrivals.findIndex(city => city.at > now);
+        const next = arrivals[index];
+        const line = byId('world');
+        // Only on the day itself, while the new year is on its way around.
+        line.hidden = mode !== 'counting' || !next || next.at - now > 86400000;
+        if (line.hidden) return;
+        const left = Math.ceil((next.at - now) / 1000);
+        const clock = [left / 3600, left / 60 % 60, left % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
+        const here = index ? 'Already ' + year + ' in ' + arrivals[index - 1].name + ' · ' : '';
+        line.textContent = here + next.name + ' in ' + clock;
+    }
+
     function update() {
         clearTimeout(wakeup);
         const date = new Date();
@@ -170,6 +211,8 @@
         const seconds = Math.ceil(remaining / 1000);
         const next = seconds <= 0 ? 'party' : seconds <= 10 ? 'final' : 'counting';
         if (next !== mode || byId('year').textContent !== String(year)) setStage(next, year, now);
+
+        showWorld(year, now);
 
         // Keep the screen on from an hour before midnight until an hour after.
         keepAwake(!document.hidden && Math.abs(remaining) <= 3600000);
@@ -189,6 +232,9 @@
         // Re-read the wall clock on every boundary, even if the tab slept.
         wakeup = setTimeout(update, 1000 - date.getMilliseconds());
     }
+
+    // Installable, and works offline after the first visit.
+    if (location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => {});
 
     const sky = byId('stars');
     for (let i = 0; i < 52; i++) {
@@ -323,14 +369,46 @@
         if (event.detail) soundButton.blur(); // After a tap or click, Space launches fireworks again.
     });
 
+    // A picture of this visitor's sky: the painting, the lake, their fireworks and the year.
+    function skyPicture() {
+        const canvas = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight });
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#020c29';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        for (const layer of document.querySelectorAll('#landscape img:not(.fountain), #lake, #fireworks')) {
+            const box = layer.getBoundingClientRect();
+            if (!layer.hidden && box.width) context.drawImage(layer, box.left, box.top, box.width, box.height);
+        }
+        const year = byId('year').textContent;
+        context.textAlign = 'center';
+        context.fillStyle = '#ffda8a';
+        context.shadowColor = '#000';
+        context.shadowBlur = 16;
+        context.font = '600 ' + Math.round(canvas.width / 18) + 'px Montserrat, sans-serif';
+        context.fillText(mode === 'party' ? 'Happy New Year!' : 'Counting down to', canvas.width / 2, canvas.height * .2);
+        context.font = '800 ' + Math.round(canvas.width / 5) + 'px Montserrat, sans-serif';
+        context.fillText(year, canvas.width / 2, canvas.height * .2 + canvas.width / 5);
+        // Pages opened as file:// cannot export a canvas with images.
+        return new Promise(resolve => {
+            try {
+                canvas.toBlob(blob => resolve(blob && new File([blob], 'new-year-' + year + '.jpg', { type: 'image/jpeg' })), 'image/jpeg', .9);
+            } catch {
+                resolve(null);
+            }
+        });
+    }
+
     // The share sheet where the browser has one, otherwise copy the link.
     const shareButton = byId('share');
     const link = document.querySelector('link[rel="canonical"]').href + '?ref=share';
     async function share() {
         if (navigator.share) {
             try {
-                await navigator.share({ title: document.title, text: 'Count down to midnight with fireworks', url: link });
-                track('share', { method: 'sheet' });
+                const data = { title: document.title, text: 'Count down to midnight with fireworks', url: link };
+                const picture = navigator.canShare && await skyPicture();
+                if (picture && navigator.canShare({ ...data, files: [picture] })) data.files = [picture];
+                await navigator.share(data);
+                track('share', { method: data.files ? 'picture' : 'sheet' });
                 return;
             } catch (error) {
                 if (error.name === 'AbortError') return; // The visitor closed the sheet.

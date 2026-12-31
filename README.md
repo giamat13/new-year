@@ -8,6 +8,8 @@ The countdown follows your device's local time. In the last ten seconds of Decem
 
 The greeting stays on screen all through January. Opening the page within the first minute still plays the show. Later, only the greeting appears. On February 1, the countdown starts again for the next year.
 
+While midnight travels around the world, a line under the date shows where the new year has arrived and where it lands next. The share button sends a picture of your sky where the browser allows it. The site can be added to the home screen and works offline.
+
 ## Controls
 
 | Action | Effect |

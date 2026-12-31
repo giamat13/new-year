@@ -563,3 +563,5 @@ footer {
     #stars { display: none; }
     .tilted .unit:hover, .tilted .year { transform: none; }
 }
+
+#world { margin: .6em 0 0; text-align: center; font-size: clamp(13px, 1vw, 17px); opacity: .85; font-variant-numeric: tabular-nums; }
