@@ -552,11 +552,11 @@
         }
     }
 
-    // In the last hour one more kind joins every ten minutes.
+    // A taste before midnight: one more kind an hour ahead, another half an hour ahead.
+    // The rest are saved for the new year.
     function unlocked() {
-        const kinds = ['peony', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'];
         const left = window.fireworks.remaining ?? Infinity;
-        return kinds.slice(0, 1 + Math.min(6, Math.max(0, Math.ceil((3600000 - left) / 600000))));
+        return ['peony', 'double', 'willow'].slice(0, left <= 1800000 ? 3 : left <= 3600000 ? 2 : 1);
     }
 
     function burst(x, y, power = 0) {
