@@ -13,7 +13,7 @@
     let fountainTimer;
     let reveal = [];
 
-    let soundOn = false;
+    let soundOn = true;
     pop.volume = 0.4;
     function playSound() {
         if (!soundOn) return;
@@ -251,7 +251,7 @@
     function toggleSound() {
         soundOn = !soundOn;
         soundButton.setAttribute('aria-pressed', soundOn);
-        track('sound_toggle', { on: soundOn });
+        track(soundOn ? 'sound_on' : 'sound_off');
         if (soundOn) playSound();
         else pop.pause();
         notify(soundOn ? 'Sound on' : 'Sound muted');
