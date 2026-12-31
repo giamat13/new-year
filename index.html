@@ -26,6 +26,25 @@
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
+        // Analytics: script errors, and after midnight who stayed and whether the show stutters.
+        let errors = 0;
+        function reportError(message) {
+            if (errors++ < 5) gtag('event', 'js_error', { message: String(message).slice(0, 100) });
+        }
+        addEventListener('error', e => reportError(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+        addEventListener('unhandledrejection', e => reportError(e.reason));
+        function celebrationStats() {
+            for (const m of [1, 5, 10]) setTimeout(() => document.hidden || gtag('event', 'stayed_' + m + 'min'), m * 60000);
+            let frames = 0;
+            const start = performance.now();
+            requestAnimationFrame(function count(now) {
+                if (document.hidden) return;
+                const elapsed = now - start;
+                if (elapsed < 5000) { frames++; requestAnimationFrame(count); }
+                // A much longer gap means the tab was paused, not slow.
+                else if (elapsed < 6000 && frames / (elapsed / 1000) < 30) gtag('event', 'low_fps');
+            });
+        }
     </script>
     <script defer src="fireworks.js"></script>
     <script defer src="scene.js"></script>

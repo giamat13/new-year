@@ -106,6 +106,7 @@
             // Returning within a minute still plays the show. Later, only the greeting appears.
             if (now - new Date(year, 0, 1).getTime() < 60000) {
                 track('midnight', { year }); // Analytics: who was here as the year turned.
+                window.celebrationStats?.();
                 celebrate();
             }
         } else {
@@ -261,7 +262,7 @@
 
     // The share sheet where the browser has one, otherwise copy the link.
     const shareButton = byId('share');
-    const link = document.querySelector('link[rel="canonical"]').href;
+    const link = document.querySelector('link[rel="canonical"]').href + '?ref=share';
     async function share() {
         if (navigator.share) {
             try {
