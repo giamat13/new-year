@@ -11,6 +11,8 @@
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
+        addEventListener('click', e => e.target.closest('.google-link') && gtag('event', 'google_link'));
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) gtag('event', 'reduced_motion');
         // Analytics: script errors, and after midnight who stayed and whether the show stutters.
         let errors = 0;
         function reportError(message) {
