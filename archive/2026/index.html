@@ -434,7 +434,7 @@
         function startCelebration() {
             if (isCelebrating) return;
             isCelebrating = true;
-            if (Date.now() - targetDate < 60000) gtag('event', 'midnight', { year: nextYear });
+            if (Date.now() - targetDate < 60000) gtag('event', 'midnight_2026', { year: nextYear });
             document.getElementById('titleText').textContent = greetings[0];
             document.getElementById('yearDisplay').textContent = nextYear;
             document.getElementById('msgText').textContent = "שתהיה לכם שנה של הגשמה, אושר והמון רגעים קסומים!";
