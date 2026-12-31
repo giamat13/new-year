@@ -25,7 +25,7 @@ The greeting stays on screen throughout January 1. Opening the page within the f
 | The share button | Open the device's share menu, or copy the link where there is none. |
 | `F` | Enter or exit full screen in supported browsers. |
 
-Sound starts muted. The page respects your device's reduced motion setting.
+Sound starts on; the browser may hold it back until the first tap or key press. The page respects your device's reduced motion setting.
 
 ## License
 
