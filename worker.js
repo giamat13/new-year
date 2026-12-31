@@ -24,11 +24,14 @@ async function watchEvent(request, env, ctx) {
 }
 
 export default {
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/watch' && request.method === 'POST') return watchEvent(request, env, ctx);
     const year = url.hostname.match(/^(\d{4})\./)?.[1];
     if (year) url.pathname = `/archive/${year}/`;
-    return env.ASSETS.fetch(new Request(url, request));
+    const response = await env.ASSETS.fetch(new Request(url, request));
+    // A year with no archived design yet shows the current one.
+    if (year && response.status === 404) return Response.redirect('https://newyear.giamat13.com/', 302);
+    return response;
   },
 };
