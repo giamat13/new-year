@@ -552,11 +552,12 @@
         }
     }
 
-    // A taste before midnight: one more kind an hour ahead, another half an hour ahead.
+    // A taste before midnight: one more kind a day, an hour and ten minutes ahead.
     // The rest are saved for the new year.
     function unlocked() {
         const left = window.fireworks.remaining ?? Infinity;
-        return ['peony', 'double', 'willow'].slice(0, left <= 1800000 ? 3 : left <= 3600000 ? 2 : 1);
+        const stages = [86400000, 3600000, 600000].filter(ahead => left <= ahead).length;
+        return ['peony', 'double', 'willow', 'snowflake'].slice(0, 1 + stages);
     }
 
     function burst(x, y, power = 0) {
