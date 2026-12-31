@@ -5,7 +5,8 @@
     const pop = byId('pop');
     const track = (name, params) => window.gtag?.('event', name, params);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const greetings = ['Happy New Year!', 'Welcome to', 'Cheers to', 'Here’s to'];
+    const greetings = ['Happy New Year!', 'שנה חדשה שמחה!', '¡Feliz Año Nuevo!', 'Bonne Année !',
+        'Frohes Neues Jahr!', 'С Новым Годом!', 'Sana Hilwa!', 'Welcome to', 'Cheers to', 'Here’s to'];
     let celebratingSince = 0;
     let mode;
     let wakeup;
