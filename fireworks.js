@@ -119,7 +119,21 @@
         }
         return points;
     }).flat();
-    const shapes = { heart: heartShape, snowflake: snowflakeShape };
+    const ringShape = Array.from({ length: 64 }, (_, i) => {
+        const angle = i / 64 * Math.PI * 2;
+        return { x: Math.cos(angle), y: Math.sin(angle) };
+    });
+    // Five points: walk the outline between alternating outer and inner corners.
+    const starShape = Array.from({ length: 80 }, (_, i) => {
+        const [from, to] = [Math.floor(i / 8), Math.floor(i / 8) + 1].map(corner => {
+            const angle = corner / 10 * Math.PI * 2 - Math.PI / 2;
+            const reach = corner % 2 ? 0.42 : 1;
+            return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
+        });
+        const t = i % 8 / 8;
+        return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+    });
+    const shapes = { heart: heartShape, snowflake: snowflakeShape, ring: ringShape, star: starShape };
 
     // Relative ray count, gravity, trail length in seconds, lifetime, and the share of rays in the inner core.
     const styles = {
@@ -128,6 +142,9 @@
         willow: { count: 0.75, gravity: 0.115, trail: 1.9, life: 3.4, core: 0 },
         heart: { count: 1, gravity: 0.07, trail: 0.2, life: 2.2, core: 0 },
         snowflake: { count: 1, gravity: 0.03, trail: 0.1, life: 2.4, core: 0 },
+        ring: { count: 1, gravity: 0.08, trail: 0.3, life: 2.2, core: 0 },
+        star: { count: 1, gravity: 0.05, trail: 0.15, life: 2.3, core: 0 },
+        palm: { count: 0.2, gravity: 0.2, trail: 1.2, life: 2.8, core: 0 },
     };
 
     function shell(x, y, time, radius, tint, { launch = false, kind = 'peony' } = {}) {
@@ -541,7 +558,7 @@
         const radius = size * (heart ? 1.42 : random(0.9, 1.2) + power * 0.36);
         // The grand effects first appear at midnight.
         const party = document.body.dataset.stage === 'party';
-        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake'] : ['peony']);
+        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'] : ['peony']);
         shell(x, y, now, radius, heart ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette), { kind });
     }
 
