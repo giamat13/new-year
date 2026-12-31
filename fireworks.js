@@ -148,7 +148,13 @@
             return { x: Math.cos(angle) * 0.6, y: Math.sin(angle) * 0.6 };
         }),
     ];
-    const shapes = { spiral: spiralShape, smiley: smileyShape, heart: heartShape, snowflake: snowflakeShape, ring: ringShape, star: starShape };
+    // Four leaves around the middle.
+    const cloverShape = Array.from({ length: 80 }, (_, i) => {
+        const angle = i / 80 * Math.PI * 2;
+        const reach = Math.sqrt(Math.abs(Math.sin(2 * angle)));
+        return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
+    });
+    const shapes = { clover: cloverShape, spiral: spiralShape, smiley: smileyShape, heart: heartShape, snowflake: snowflakeShape, ring: ringShape, star: starShape };
 
     // Relative ray count, gravity, trail length in seconds, lifetime, and the share of rays in the inner core.
     const styles = {
@@ -159,6 +165,8 @@
         snowflake: { count: 1, gravity: 0.03, trail: 0.1, life: 2.4, core: 0 },
         ring: { count: 1, gravity: 0.08, trail: 0.3, life: 2.2, core: 0 },
         star: { count: 1, gravity: 0.05, trail: 0.15, life: 2.3, core: 0 },
+        dandelion: { count: 1.5, gravity: 0.05, trail: 0.18, life: 2.4, core: 0.25 },
+        clover: { count: 1, gravity: 0.05, trail: 0.15, life: 2.3, core: 0 },
         chrysanthemum: { count: 1.2, gravity: 0.1, trail: 1.2, life: 2.6, core: 0.2 },
         spiral: { count: 1, gravity: 0.05, trail: 0.2, life: 2.3, core: 0 },
         smiley: { count: 1, gravity: 0.03, trail: 0.1, life: 2.5, core: 0 },
@@ -570,11 +578,11 @@
         }
     }
 
-    // A taste before midnight: one more kind a day, three hours, an hour and ten minutes ahead.
+    // A taste before midnight: one more kind at each step of the last day.
     // The rest are saved for the new year.
     function unlocked() {
         const left = window.fireworks.remaining ?? Infinity;
-        const stages = [86400000, 10800000, 3600000, 600000].filter(ahead => left <= ahead).length;
+        const stages = [86400000, 43200000, 21600000, 10800000, 3600000, 600000].filter(ahead => left <= ahead).length;
         return kinds.slice(0, 1 + stages);
     }
 
@@ -589,7 +597,7 @@
     }
 
     // In unlock order: the first ones open before midnight.
-    const kinds = ['peony', 'double', 'chrysanthemum', 'willow', 'snowflake', 'ring', 'star', 'palm', 'spiral', 'smiley'];
+    const kinds = ['peony', 'double', 'dandelion', 'clover', 'chrysanthemum', 'willow', 'snowflake', 'ring', 'star', 'palm', 'spiral', 'smiley'];
     const available = () => document.body.dataset.stage === 'party' ? kinds : unlocked();
 
     // One chosen shell. A delay shows its rocket climbing first.
