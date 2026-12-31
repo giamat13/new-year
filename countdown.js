@@ -182,7 +182,7 @@
         'Hold the right mouse button to spray sparks',
         'Scroll to spin the stars',
         'Hold the left and right arrow keys to light both fountains',
-        'Keys 1 to 7 pick a firework',
+        'Number keys pick a firework',
         'M for sound  ·  F for fullscreen',
     );
     let tipIndex = 0;
@@ -457,8 +457,8 @@
             fx.burst(innerWidth * (.18 + Math.random() * .64), innerHeight * .3);
             playSound();
             track('firework', { source: 'key' });
-        } else if (/^(Digit|Numpad)[1-7]$/.test(key)) {
-            const kind = fx.kinds[key.slice(-1) - 1];
+        } else if (/^(Digit|Numpad)\d$/.test(key)) {
+            const kind = fx.kinds[(Number(key.slice(-1)) + 9) % 10];
             if (!fx.available().includes(kind)) return notify('Unlocks closer to midnight');
             fx.fire(innerWidth * (.18 + Math.random() * .64), innerHeight * .3, { kind });
             playSound();

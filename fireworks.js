@@ -133,7 +133,22 @@
         const t = i % 8 / 8;
         return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
     });
-    const shapes = { heart: heartShape, snowflake: snowflakeShape, ring: ringShape, star: starShape };
+    const spiralShape = Array.from({ length: 90 }, (_, i) => {
+        const reach = 0.1 + 0.9 * (i % 30) / 29;
+        const angle = Math.floor(i / 30) * Math.PI * 2 / 3 + reach * 4;
+        return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
+    });
+    // A face: the rim, two eyes and a smile.
+    const smileyShape = [
+        ...ringShape,
+        ...[-0.35, 0.35].flatMap(x => Array.from({ length: 6 }, (_, i) => (
+            { x: x + Math.cos(i) * 0.07, y: -0.3 + Math.sin(i) * 0.07 }))),
+        ...Array.from({ length: 24 }, (_, i) => {
+            const angle = Math.PI * (0.18 + 0.64 * i / 23);
+            return { x: Math.cos(angle) * 0.6, y: Math.sin(angle) * 0.6 };
+        }),
+    ];
+    const shapes = { spiral: spiralShape, smiley: smileyShape, heart: heartShape, snowflake: snowflakeShape, ring: ringShape, star: starShape };
 
     // Relative ray count, gravity, trail length in seconds, lifetime, and the share of rays in the inner core.
     const styles = {
@@ -144,6 +159,9 @@
         snowflake: { count: 1, gravity: 0.03, trail: 0.1, life: 2.4, core: 0 },
         ring: { count: 1, gravity: 0.08, trail: 0.3, life: 2.2, core: 0 },
         star: { count: 1, gravity: 0.05, trail: 0.15, life: 2.3, core: 0 },
+        chrysanthemum: { count: 1.2, gravity: 0.1, trail: 1.2, life: 2.6, core: 0.2 },
+        spiral: { count: 1, gravity: 0.05, trail: 0.2, life: 2.3, core: 0 },
+        smiley: { count: 1, gravity: 0.03, trail: 0.1, life: 2.5, core: 0 },
         palm: { count: 0.2, gravity: 0.2, trail: 1.2, life: 2.8, core: 0 },
     };
 
@@ -552,12 +570,12 @@
         }
     }
 
-    // A taste before midnight: one more kind a day, an hour and ten minutes ahead.
+    // A taste before midnight: one more kind a day, three hours, an hour and ten minutes ahead.
     // The rest are saved for the new year.
     function unlocked() {
         const left = window.fireworks.remaining ?? Infinity;
-        const stages = [86400000, 3600000, 600000].filter(ahead => left <= ahead).length;
-        return ['peony', 'double', 'willow', 'snowflake'].slice(0, 1 + stages);
+        const stages = [86400000, 10800000, 3600000, 600000].filter(ahead => left <= ahead).length;
+        return kinds.slice(0, 1 + stages);
     }
 
     function burst(x, y, power = 0) {
@@ -566,11 +584,12 @@
         const radius = size * (heart ? 1.42 : random(0.9, 1.2) + power * 0.36);
         // The grand effects first appear at midnight.
         const party = document.body.dataset.stage === 'party';
-        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'] : unlocked());
+        const kind = heart ? 'heart' : pick(party ? [...kinds, 'double'] : unlocked());
         shell(x, y, now, radius, heart ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette), { kind });
     }
 
-    const kinds = ['peony', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'];
+    // In unlock order: the first ones open before midnight.
+    const kinds = ['peony', 'double', 'chrysanthemum', 'willow', 'snowflake', 'ring', 'star', 'palm', 'spiral', 'smiley'];
     const available = () => document.body.dataset.stage === 'party' ? kinds : unlocked();
 
     // One chosen shell. A delay shows its rocket climbing first.
