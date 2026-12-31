@@ -6,7 +6,7 @@ Open [index.html](index.html) in a browser. All assets are included, so the coun
 
 The countdown follows your device's local time. In the last ten seconds of December 31, each number fills the screen. Keep the page open for the midnight show. From an hour before midnight, the screen stays on in supported browsers. Fireworks and fountains light up the snow and the lake, confetti falls, and sparks spell out the new year in gold. An aurora spreads across the sky and paper lanterns rise from the water. Until then the scene stays calm, with gentle snow, chimney smoke, and a small boat.
 
-The greeting stays on screen throughout January 1. Opening the page within the first minute still plays the show. Later that day, only the greeting appears. On January 2, the countdown starts again for the next year.
+The greeting stays on screen all through January. Opening the page within the first minute still plays the show. Later, only the greeting appears. On February 1, the countdown starts again for the next year.
 
 ## Controls
 
@@ -21,13 +21,22 @@ The greeting stays on screen throughout January 1. Opening the page within the f
 | Press and hold a fountain on the lake | Run that fountain until you release it. |
 | Hold `←` or `→` | Run the left or right fountain. Hold both keys to run both fountains. |
 | `Space` | Launch one firework. |
-| Double tap | A grand double burst. |
-| Swipe up quickly | Launch a rocket. |
-| Draw a circle | A ring of that size. |
-| Two fingers | Two fireworks at once. |
-| Shake the phone | A volley. |
+| Double tap | Comets that split into crosses. |
+| Flick sideways | Dandelion seeds on the wind. |
+| Zigzag | A swarm of fireflies. |
+| Swipe down | A meteor. |
+| Drag slowly sideways | A golden waterfall. |
+| Swipe up | A palm tree. |
+| Triple tap | Snowfall. |
+| Draw a circle | Shockwaves. |
+| Draw a V | A constellation. |
+| Two fingers, or Shift and click | A spinning wheel. |
+| Click the scroll wheel | A vortex |
+| Shake the phone, or move the mouse wildly | A volley. |
 | Hold for three seconds | A heart finale. |
-| `1` to `9`, `0` | Pick a firework kind, once unlocked. |
+| Up and down arrows, or tap the lake or the top of the sky | Both fountains soar, or stars fall. |
+| `1` to `9`, `0` | Pick a firework. |
+| The question mark button | A hands-on tutorial, made for a phone or for a computer. |
 | `M` or the speaker button | Turn sound on or off. |
 | The share button | Open the device's share menu, or copy the link where there is none. |
 | `F` | Enter or exit full screen in supported browsers. |

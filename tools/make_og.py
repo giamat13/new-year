@@ -1,9 +1,9 @@
 """Render og-image.jpg for the countdown. Usage: python tools/make_og.py [year]
-Default year = the year the countdown shows (Jan 1 keeps the greeting for the year that just began)."""
+Default year = the year the countdown shows (January keeps the greeting for the year that just began)."""
 import datetime, os, sys, tempfile
 from fontTools.ttLib import TTFont
 t = datetime.date.today()
-YEAR = int(sys.argv[1]) if len(sys.argv) > 1 else (t.year if (t.month, t.day) == (1, 1) else t.year + 1)
+YEAR = int(sys.argv[1]) if len(sys.argv) > 1 else (t.year if t.month == 1 else t.year + 1)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 os.chdir(ROOT)
 TMP = tempfile.mkdtemp()

@@ -5,7 +5,7 @@ Static site (plain HTML, CSS and JS, no build step). Live at https://newyear.gia
 ## Rules
 
 - **Every year, forever.** The site must work for any year without edits. Never hardcode a year (such as 2027) or digit shapes in code, text, styles or images. The year always comes from the visitor's clock. Check changes to the year's look with several years, including narrow digits (2111) and wide ones (2040, 2088).
-- **Midnight is the peak.** Keep the scene calm before midnight. The aurora, lanterns, willow and snowflake fireworks, and the polished gold year appear only when `body[data-stage="party"]`. Do not add anything as impressive to the countdown.
+- **Midnight is the peak.** Keep the scene calm before midnight. The aurora, lanterns, willow and snowflake fireworks, and the polished gold year appear only when `body[data-stage="party"]`. Do not add anything as impressive to the countdown. The last ten seconds build up to it, number by number.
 - **Painted, never clip art.** New objects must match the painted scenery: detailed art with night light, not emoji-like shapes drawn in code. `assets/boat.webp` and `assets/lantern.webp` are examples.
 - **Works offline from `index.html`.** All assets are local. Pages opened as `file://` cannot use images in WebGL, `getImageData` or CSS masks, so draw images on a 2D canvas only.
 - Respect `prefers-reduced-motion`: no moving scenery, a still greeting.
@@ -13,10 +13,11 @@ Static site (plain HTML, CSS and JS, no build step). Live at https://newyear.gia
 
 ## Files
 
-- `countdown.js`: clock, stages (`counting`, `final` for the last 10 seconds, `party` for all of January 1), input, sound, screen wake lock.
+- `countdown.js`: clock, stages (`counting`, `final` for the last 10 seconds, `party` for all of January), input, sound, screen wake lock.
 - `fireworks.js`: the fireworks canvas. It runs only while something is on screen. Exposes `window.fireworks`.
+- `specials.js`: the fireworks that gestures and keys start. `show.js`: the last ten seconds and the midnight show with its music (WebGL2, with `fireworks.js` as the fallback). `tutorial.js`: the tutorial; add a step for every new action.
 - `scene.js`: living scenery: lake, light on the snow, aurora, lanterns, boat, smoke, snow. Coordinates in `waters` are pixels of the two paintings in `assets/`. Update them if a painting changes.
-- `tools/make_og.py`: share image. A GitHub Action refreshes its year every January 2.
+- `tools/make_og.py`: share image. A GitHub Action refreshes its year every February 1.
 - `archive/<year>/`: frozen design of that year, served by `worker.js` at the root of `<year>.newyear.giamat13.com`.
 - `.assetsignore`: files that must not be published. Add new non-site files here.
 

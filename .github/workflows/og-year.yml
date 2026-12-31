@@ -1,7 +1,7 @@
 name: Update OG image year
 on:
   schedule:
-    - cron: '0 12 2 1 *'   # Jan 2 each year: the countdown now targets the new year
+    - cron: '0 12 1 2 *'   # Feb 1 each year: the countdown now targets the new year
   workflow_dispatch:
 permissions:
   contents: write

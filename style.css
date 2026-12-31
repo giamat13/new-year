@@ -321,7 +321,8 @@ h1, p { margin: 0; }
     box-shadow: 0 calc(var(--panel) * .18) var(--gold);
 }
 
-#digit {
+#zero { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+#digit, #zero span {
     font-size: min(55vw, 45svh);
     font-weight: 700;
     line-height: 1.1;
@@ -330,6 +331,10 @@ h1, p { margin: 0; }
     color: transparent;
     filter: drop-shadow(0 0 38px #ffb64144);
 }
+
+#digit[data-heat="cold"] { background-image: linear-gradient(#fff 20%, #a9dcff 60%, #4f9dff); filter: drop-shadow(0 0 40px #4fa8ff88); }
+#digit[data-heat="warm"] { background-image: linear-gradient(#fff 20%, #ffb8e6 58%, #b45cff); filter: drop-shadow(0 0 52px #d45cffaa); }
+#digit[data-heat="hot"] { background-image: linear-gradient(#fffbe6 20%, #ffd25e 55%, #ff6a1a); filter: drop-shadow(0 0 70px #ff8a2acc); }
 
 #greeting { font-size: clamp(20px, 2vw, 30px); text-wrap: balance; }
 
@@ -391,6 +396,111 @@ footer {
     clip-path: inset(50%);
 }
 
+/* The tutorial. Only its buttons catch the pointer, so every gesture works through it. */
+#help {
+    position: fixed;
+    z-index: 3;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: 44px;
+    height: 44px;
+    border: 1px solid #ffffff40;
+    border-radius: 50%;
+    background: #020b28b3;
+    color: #fff;
+    font: 600 19px Montserrat, sans-serif;
+    cursor: pointer;
+}
+#help.new { border-color: var(--gold); color: var(--gold); animation: beckon 2.4s ease-out infinite; }
+@keyframes beckon { from { box-shadow: 0 0 0 0 #ffda8a99; } 70%, to { box-shadow: 0 0 0 16px #ffda8a00; } }
+[data-stage="final"] #help, .touring #help { display: none; }
+.touring footer { visibility: hidden; }
+#tutorial {
+    position: fixed;
+    z-index: 3;
+    left: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(460px, 100vw - 20px);
+    padding: 16px 18px 12px;
+    border: 1px solid #ffda8a66;
+    border-radius: 22px;
+    background: linear-gradient(160deg, #14265aeb, #050f33f2);
+    box-shadow: 0 14px 44px #000a, 0 0 34px #ffb64122, inset 0 1px #ffffff2b;
+    text-align: left;
+    pointer-events: none;
+    transition: border-color .3s, box-shadow .3s;
+    animation: arrive .5s cubic-bezier(.2, 1.3, .4, 1);
+}
+@keyframes arrive { from { opacity: 0; transform: translate(-50%, 40px); } }
+#tutorial.done { border-color: var(--gold); box-shadow: 0 14px 44px #000a, 0 0 60px #ffb64177, inset 0 1px #ffffff2b; }
+#tutorial .lesson { display: flex; align-items: center; gap: 14px; min-height: 54px; padding-right: 34px; }
+#tutorial .icon { flex: none; width: 50px; height: 50px; padding: 8px; border-radius: 15px; background: #ffda8a24; }
+#tutorial .icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#tutorial .icon .hot { fill: var(--gold); stroke: none; animation: glimmer 1s ease-in-out infinite alternate; }
+#tutorial .icon .shake { animation: shake .35s linear infinite; }
+#tutorial .icon .tick { stroke: var(--gold); stroke-width: 3.6; stroke-dasharray: 1; animation: tick .4s ease-out; }
+@keyframes glimmer { from { opacity: .3; } }
+@keyframes shake { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
+@keyframes tick { from { stroke-dashoffset: 1; } }
+#tutorial p { margin: 0; }
+#tutorial p b { display: block; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+#tutorial p span { color: var(--gold); font-size: 15px; font-weight: 500; }
+#tutorial kbd {
+    display: inline-block;
+    min-width: 34px;
+    margin: 0 7px 3px 0;
+    padding: 2px 9px;
+    border: 1px solid #ffffff59;
+    border-bottom: 3px solid #ffda8a99;
+    border-radius: 9px;
+    background: linear-gradient(#ffffff2e, #ffffff12);
+    font: 700 17px/1.5 Montserrat, sans-serif;
+    text-align: center;
+}
+#tutorial .progress { display: flex; gap: 3px; margin: 12px 0 8px; }
+#tutorial .progress i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff26; transition: background .4s; }
+#tutorial .progress .past { background: var(--gold); }
+#tutorial .progress .now { background: #fff; }
+#tutorial .row { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; }
+#tutorial .count { margin-right: auto; color: #b9c6ea; font-variant-numeric: tabular-nums; }
+#tutorial button {
+    min-width: 44px;
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid #ffffff33;
+    border-radius: 18px;
+    background: none;
+    color: #fff;
+    font: 600 14px Montserrat, sans-serif;
+    cursor: pointer;
+    pointer-events: auto;
+}
+#tutorial button:hover { background: #ffffff1f; }
+#tutorial .skip { border-color: transparent; background: linear-gradient(#ffe6a8, #f3b04a); color: #1b1503; }
+#tutorial .skip:hover { background: linear-gradient(#fff0c6, #ffc163); }
+#tutorial .close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; border: 0; font-size: 26px; font-weight: 400; }
+#help:focus-visible, #tutorial button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#demo { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity .2s; }
+#demo.away { opacity: 0; }
+#demo > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#demo > svg path { fill: none; stroke: #ffda8acc; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px #ffb641); }
+#demo .pointer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.finger .pointer::before, .finger.two .pointer::after {
+    content: "";
+    position: absolute;
+    inset: -23px;
+    width: 46px;
+    height: 46px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #ffffff4d;
+    box-shadow: 0 0 14px #0009;
+}
+.finger.two .pointer::before { left: -58px; }
+.finger.two .pointer::after { left: 12px; }
+.mouse .pointer svg { position: absolute; left: -6px; top: -3px; width: 32px; height: 32px; fill: #fff; stroke: #020b28; stroke-width: 1.4; filter: drop-shadow(0 2px 5px #000a); }
+
 @media (max-aspect-ratio: 13/10) {
     :root { --clock-width: min(65vw, 65svh); }
     #landscape { min-width: 110svh; }
@@ -416,7 +526,14 @@ footer {
     .unit { height: calc(var(--panel) * 1.16); }
     .unit + .unit::before { top: 29%; width: 3px; }
     .unit span { font-size: calc(var(--panel) * .51); }
-    .hint { font-size: 13px; text-wrap: balance; }
+    .hint { max-width: calc(100vw - 150px); font-size: 13px; text-wrap: balance; }
+    #tutorial { padding: 10px 12px 7px; }
+    #tutorial .lesson { min-height: 44px; }
+    #tutorial .icon { width: 42px; height: 42px; padding: 6px; }
+    #tutorial p b { font-size: 16px; }
+    #tutorial p span { font-size: 14px; }
+    #tutorial .progress { margin: 7px 0 5px; }
+    #edition, #garmin { padding: 0 10px; font-size: 12.5px; }
 }
 
 @media (max-width: 360px) {

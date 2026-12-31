@@ -3,7 +3,10 @@
     const units = ['days', 'hours', 'minutes', 'seconds'].map(byId);
     const fx = window.fireworks;
     const pop = byId('pop');
-    const track = (name, params) => window.gtag?.('event', name, params);
+    const track = (name, params) => {
+        window.gtag?.('event', name, params);
+        window.tutorial?.did(name, params);
+    };
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const greetings = ['Happy New Year!', 'שנה חדשה שמחה!', '¡Feliz Año Nuevo!', 'Bonne Année !',
         'Frohes Neues Jahr!', 'С Новым Годом!', 'Sana Hilwa!', 'Welcome to', 'Cheers to', 'Here’s to'];
@@ -12,6 +15,7 @@
     let wakeup;
     let fountainTimer;
     let reveal = [];
+    let approach;
 
     let soundOn = true;
     pop.volume = 0.4;
@@ -50,18 +54,52 @@
         if (digit.textContent === String(seconds)) return;
         digit.textContent = seconds;
         if (!reduced.matches) {
+            // Each number slams in, bigger and hotter than the last, and the scene shakes. The camera
+            // creeps closer while the lights go down.
+            const heat = Math.min(1, (10 - seconds) / 9);
+            const second = 1000;
+            digit.dataset.heat = seconds > 7 ? 'cold' : seconds > 3 ? 'warm' : 'hot';
+            const size = 1 + heat * .3;
             digit.animate([
-                { transform: 'scale(.76)', opacity: .6 },
-                { transform: 'scale(1.08)', offset: .5 },
-                { transform: 'scale(1)', opacity: 1 },
-            ], { duration: 500, easing: 'ease-out' });
-            fx.burst(innerWidth * (seconds % 2 ? .78 : .22), innerHeight * .36);
+                { transform: `scale(${size * 3})`, opacity: 0, filter: 'blur(18px)' },
+                { transform: `scale(${size * .9})`, opacity: 1, filter: 'blur(0)', offset: .2 },
+                { transform: `scale(${size * 1.06})`, offset: .3 },
+                { transform: `scale(${size})`, offset: .4 },
+                { transform: `scale(${size * (1.04 + heat * .12)})` },
+            ], { duration: second, easing: 'ease-out', fill: 'forwards' });
+            const jolt = 3 + heat * 13;
+            document.querySelector('main').animate(Array.from({ length: 9 }, (_, i) => {
+                const left = jolt * (1 - i / 8) ** 2;
+                return { transform: `translate(${(Math.random() * 2 - 1) * left}px, ${(i % 2 ? 1 : -1) * left}px)` };
+            }), { duration: 420, delay: second * .15 });
+            const zoom = left => ({ transform: `translateX(-50%) scale(${1.32 - left * .032})`, opacity: .35 + left * .065 });
+            approach?.cancel();
+            approach = mountains.animate([zoom(seconds), zoom(seconds - 1)], { duration: second, fill: 'forwards' });
+            if (!midnightShow.count(seconds, soundOn, second / 1000)) fx.burst(innerWidth * (seconds % 2 ? .78 : .22), innerHeight * .36);
         }
         playSound();
     }
 
+    // Zero flies at the viewer and is gone. The light and the camera spring back.
+    function showZero() {
+        const zero = document.createElement('div');
+        zero.id = 'zero';
+        zero.setAttribute('aria-hidden', 'true');
+        zero.append(Object.assign(document.createElement('span'), { textContent: 0 }));
+        document.body.append(zero);
+        for (const id of ['greeting', 'target']) {
+            byId(id).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 1000, fill: 'backwards' });
+        }
+        zero.animate([
+            { transform: 'scale(.7)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 1, offset: .35 },
+            { transform: 'scale(5)', opacity: 0 },
+        ], { duration: 950, easing: 'ease-in' }).onfinish = () => zero.remove();
+        mountains.animate([{ transform: 'translateX(-50%) scale(1.32)' }, { transform: 'translateX(-50%)' }],
+            { duration: 1600, easing: 'cubic-bezier(.2, .9, .3, 1)' });
+    }
+
     function celebrate() {
-        fx.show();
+        fx.show(reduced.matches || !midnightShow.start(soundOn));
         playSound();
         if (reduced.matches) return;
         for (const [key, fountain] of Object.entries(fountains)) {
@@ -82,9 +120,12 @@
 
     function setStage(next, year, now) {
         clearTimeout(fountainTimer);
+        approach?.cancel();
+        const afterFinal = mode === 'final';
         const final = next === 'final';
         const party = next === 'party';
         mode = next;
+        window.tutorial?.stop();
         document.body.dataset.stage = mode;
         if (final) track('final_countdown', { year });
         byId('welcome').hidden = final;
@@ -107,10 +148,12 @@
             if (now - new Date(year, 0, 1).getTime() < 60000) {
                 track('midnight', { year }); // Analytics: who was here as the year turned.
                 window.celebrationStats?.();
+                if (afterFinal && !reduced.matches) showZero();
                 celebrate();
             }
         } else {
             byId('announcement').textContent = '';
+            midnightShow.stop();
             fx.clear();
         }
     }
@@ -119,12 +162,11 @@
         clearTimeout(wakeup);
         const date = new Date();
         const now = date.getTime();
-        // Keep the celebration on screen throughout January 1, including reloads.
-        const newYearsDay = date.getMonth() === 0 && date.getDate() === 1;
-        const year = date.getFullYear() + (newYearsDay ? 0 : 1);
+        // Keep celebrating the new year all through January, including reloads.
+        const january = date.getMonth() === 0;
+        const year = date.getFullYear() + (january ? 0 : 1);
         const midnight = new Date(year, 0, 1).getTime();
         const remaining = midnight - now;
-        fx.remaining = remaining; // Unlocks more firework kinds as midnight nears.
         const seconds = Math.ceil(remaining / 1000);
         const next = seconds <= 0 ? 'party' : seconds <= 10 ? 'final' : 'counting';
         if (next !== mode || byId('year').textContent !== String(year)) setStage(next, year, now);
@@ -141,7 +183,7 @@
                 byId('headline').textContent = message;
                 byId('headline').animate([{ opacity: 0 }, { opacity: 1 }], 500);
                 const side = Math.random() < .5 ? .2 : .8;
-                fx.burst(innerWidth * side, innerHeight * (.18 + Math.random() * .26));
+                if (!midnightShow.running) fx.burst(innerWidth * side, innerHeight * (.18 + Math.random() * .26));
             }
         }
         // Re-read the wall clock on every boundary, even if the tab slept.
@@ -170,19 +212,31 @@
     const hint = byId('hint');
     const tips = [
         hint.textContent,
+        'Press the question mark to learn every trick',
         'Hold and release when the ring turns pink',
         'Press and hold a fountain by the lake',
-        'Double tap for a grand burst',
-        'Swipe up to launch a rocket',
-        'Draw a circle to make a ring',
+        'Double tap: a splitting cross',
+        'Flick sideways: dandelion seeds',
+        'Zigzag: a swarm of fireflies',
+        'Swipe down: a meteor',
+        'Drag slowly sideways: a golden waterfall',
+        'Swipe up: a palm tree',
+        'Triple tap: snowfall',
+        'Draw a circle: shockwaves',
+        'Draw a V: a constellation',
         'Hold for three seconds for a heart finale',
+        'Tap the lake for soaring fountains, the top of the sky for falling stars',
     ];
-    if (matchMedia('(pointer: coarse)').matches) tips.push('Touch with two fingers', 'Shake your phone for a volley');
+    if (matchMedia('(pointer: coarse)').matches) tips.push('Two fingers: a spinning wheel', 'Shake your phone for a volley');
     if (matchMedia('(pointer: fine)').matches) tips.push(
         'Hold the right mouse button to spray sparks',
         'Scroll to spin the stars',
         'Hold the left and right arrow keys to light both fountains',
         'Number keys pick a firework',
+        'Up and down arrows: soaring fountains and falling stars',
+        'Shift and click: a spinning wheel',
+        'Click the scroll wheel: a vortex',
+        'Move the mouse wildly all over for a volley',
         'M for sound  ·  F for fullscreen',
     );
     let tipIndex = 0;
@@ -257,6 +311,7 @@
     const soundButton = byId('sound');
     function toggleSound() {
         soundOn = !soundOn;
+        midnightShow.sound(soundOn);
         soundButton.setAttribute('aria-pressed', soundOn);
         track(soundOn ? 'sound_on' : 'sound_off');
         if (soundOn) playSound();
@@ -294,11 +349,12 @@
         if (event.detail) shareButton.blur();
     });
 
-    function volley(count, kind) {
-        for (let i = 0; i < count; ++i) {
-            fx.fire(innerWidth * (.15 + Math.random() * .7), innerHeight * (.14 + Math.random() * .3),
-                { kind: kind ?? 'peony', delay: i * 220 });
-        }
+    // `source` tells the tutorial how it was started.
+    function special(kind, at, source) {
+        specials.play(kind, at);
+        playSound();
+        track('fw_' + kind, { source });
+        return true;
     }
 
     // A circle keeps one distance from its middle and goes (nearly) all the way around.
@@ -317,36 +373,68 @@
         return Math.abs(turned) > 5.2 ? { x, y, radius } : null;
     }
 
-    let lastTap;
-    function finish(x, y, elapsed, start, path, timeStamp) {
-        const dx = x - start.x;
-        const dy = y - start.y;
-        const still = path.every(p => Math.hypot(p.x - start.x, p.y - start.y) < 15);
+    // Which special a drawn path asks for, if any.
+    function gestureOf(path, elapsed) {
+        const from = path[0];
+        const to = path[path.length - 1];
+        const xs = path.map(p => p.x);
+        const ys = path.map(p => p.y);
+        const width = Math.max(...xs) - Math.min(...xs);
+        const height = Math.max(...ys) - Math.min(...ys);
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
         const circle = circleOf(path);
-        const previous = lastTap;
-        lastTap = null;
-        if (circle) {
-            fx.fire(circle.x, circle.y, { kind: 'ring', radius: circle.radius });
-            return track('circle');
+        if (circle) return ['ripple', circle];
+        // Count sideways turns of at least 40 pixels.
+        let turns = 0, heading = 0, edge = from.x;
+        for (const { x } of path) {
+            if (heading >= 0 && x > edge || heading <= 0 && x < edge) {
+                heading ||= Math.sign(x - edge);
+                edge = x;
+            } else if (Math.abs(x - edge) > 40) {
+                ++turns;
+                heading = -heading;
+                edge = x;
+            }
         }
-        if (elapsed < 350 && dy < -100 && Math.abs(dx) < -dy * .7) {
-            fx.fire(x + dx * .5, Math.max(innerHeight * .12, y + dy), { kind: 'peony', delay: 550 });
-            return track('rocket');
+        if (turns >= 3) return ['swarm', { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: to.y }];
+        const low = ys.indexOf(Math.max(...ys));
+        if (low > 0 && Math.max(...ys) - from.y > 60 && Math.max(...ys) - to.y > 60 && Math.abs(dx) > 60
+            && path[low].x > Math.min(from.x, to.x) + 20 && path[low].x < Math.max(from.x, to.x) - 20) {
+            return ['constellation', { x: path[low].x, y: (from.y + path[low].y) / 2 }];
         }
+        if (elapsed < 450 && Math.hypot(dx, dy) > 100) {
+            if (Math.abs(dy) > Math.abs(dx)) return [dy < 0 ? 'palm' : 'meteor', { x: to.x, y: to.y }];
+            return ['dandelion', { x: from.x, y: from.y, dx }];
+        }
+        if (elapsed >= 500 && width > 250 && height < 80) return ['waterfall', { x: to.x, y: to.y, dx }];
+        return null;
+    }
+
+    let taps = 0;
+    let lastTap;
+    function finish(x, y, elapsed, path, timeStamp) {
+        const start = path[0];
+        const still = path.every(p => Math.hypot(p.x - start.x, p.y - start.y) < 15);
+        const gesture = !still && gestureOf(path, elapsed);
+        if (gesture && special(...gesture)) return;
         if (still && elapsed >= 3000) {
-            volley(6, 'heart');
+            for (let i = 0; i < 6; ++i) {
+                setTimeout(() => fx.burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.14 + Math.random() * .3), 1), i * 220);
+            }
             return track('heart_finale');
         }
         if (still && elapsed < 300) {
-            if (previous && timeStamp - previous.timeStamp < 350 && Math.hypot(x - previous.x, y - previous.y) < 40) {
-                fx.fire(x, y, { kind: 'double', scale: 1.5 });
-                fx.fire(x, y, { kind: 'peony', scale: .9, delay: 180 });
-                return track('double_tap');
-            }
+            const again = lastTap && timeStamp - lastTap.timeStamp < 400 && Math.hypot(x - lastTap.x, y - lastTap.y) < 40;
+            taps = again ? taps + 1 : 1;
             lastTap = { x, y, timeStamp };
+            if (taps === 2 && special('crossette', { x, y })) return;
+            if (taps === 3 && special('snow')) return;
         }
+        if (still && elapsed < 300 && y > innerHeight * .88) return special('geyser');
+        if (still && elapsed < 300 && y < innerHeight * .1) return special('shower');
         fx.burst(x, y, Math.min(1, elapsed / 1250));
-        track('firework', { source: 'tap' });
+        track('firework', { source: 'tap', heart: elapsed >= 1250 });
     }
 
     // A shake sets off a volley. iPhones only report motion after the visitor allows it.
@@ -355,7 +443,7 @@
         const { x, y, z } = event.acceleration ?? {};
         if (Math.hypot(x ?? 0, y ?? 0, z ?? 0) < 18 || event.timeStamp - lastShake < 2000) return;
         lastShake = event.timeStamp;
-        volley(5);
+        for (let i = 0; i < 5; ++i) setTimeout(() => specials.play('peony'), i * 220);
         playSound();
         track('shake');
     });
@@ -379,21 +467,25 @@
     }
 
     document.addEventListener('contextmenu', event => event.preventDefault());
+    // mousedown, so that preventDefault also stops the middle-button autoscroll.
+    document.addEventListener('mousedown', event => {
+        if (event.button !== 1 || event.target.closest('button, a')) return;
+        event.preventDefault();
+        special('vortex', { x: event.clientX, y: event.clientY });
+    });
     document.addEventListener('pointerdown', event => {
         if (!event.isPrimary && event.pointerType === 'touch' && press?.button === 0) {
             const first = { x: press.x, y: press.y };
             stopPress();
-            fx.burst(first.x, first.y, .5);
-            fx.burst(event.clientX, event.clientY, .5);
-            playSound();
-            track('two_fingers');
+            special('pinwheel', { x: (first.x + event.clientX) / 2, y: (first.y + event.clientY) / 2 });
             return;
         }
         if (!event.isPrimary || ![0, 2].includes(event.button) || event.target.closest('button, a')) return;
         event.preventDefault();
         stopPress();
         const { clientX: x, clientY: y, pointerId, timeStamp, button } = event;
-        press = { x, y, pointerId, timeStamp, button, start: { x, y }, path: [{ x, y }] };
+        if (event.shiftKey && button === 0) return special('pinwheel', { x, y });
+        press = { x, y, pointerId, timeStamp, button, path: [{ x, y }] };
         document.body.setPointerCapture(pointerId);
         const fountain = button === 0 && fountainAt(x, y);
         if (fountain) {
@@ -409,8 +501,35 @@
             track('fountain', { source: 'right_click' });
         }
     });
+    // The mouse's answer to shaking a phone: fast, all over the page, with many turns.
+    let wiggle = [];
+    function wiggled(event) {
+        if (event.pointerType !== 'mouse' || event.buttons) return;
+        const now = event.timeStamp;
+        wiggle = wiggle.filter(point => now - point.t < 1200);
+        const last = wiggle.at(-1);
+        if (last && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 40) return;
+        wiggle.push({ x: event.clientX, y: event.clientY, t: now });
+        let length = 0;
+        let turns = 0;
+        for (let i = 1; i < wiggle.length; ++i) {
+            const [a, b, c] = [wiggle[i - 2], wiggle[i - 1], wiggle[i]];
+            length += Math.hypot(c.x - b.x, c.y - b.y);
+            if (a && (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0) ++turns;
+        }
+        const spread = (axis, size) =>
+            Math.max(...wiggle.map(p => p[axis])) - Math.min(...wiggle.map(p => p[axis])) > size * 0.4;
+        if (turns < 4 || length < (innerWidth + innerHeight) * 1.5
+            || !spread('x', innerWidth) || !spread('y', innerHeight) || now - lastShake < 2000) return;
+        lastShake = now;
+        wiggle = [];
+        for (let i = 0; i < 5; ++i) setTimeout(() => specials.play('peony'), i * 220);
+        playSound();
+        track('shake', { source: 'mouse' });
+    }
     document.addEventListener('pointermove', event => {
         hover(event);
+        wiggled(event);
         if (press?.pointerId !== event.pointerId) return;
         press.x = event.clientX;
         press.y = event.clientY;
@@ -423,12 +542,12 @@
     });
     document.addEventListener('pointerup', event => {
         if (press?.pointerId !== event.pointerId) return;
-        const { timeStamp, button, fountain, start, path } = press;
+        const { timeStamp, button, fountain, path } = press;
         stopPress();
         if (button !== 0 || fountain) return;
         const { clientX: x, clientY: y } = event;
         const elapsed = event.timeStamp - timeStamp;
-        finish(x, y, elapsed, start, path, event.timeStamp);
+        finish(x, y, elapsed, path, event.timeStamp);
         playSound();
     });
     document.addEventListener('pointercancel', stopPress);
@@ -441,6 +560,7 @@
     document.addEventListener('wheel', event => {
         if (event.ctrlKey || !event.deltaY) return;
         fx.swirl(event.clientX, event.clientY, Math.sign(event.deltaY));
+        window.tutorial?.did('scroll');
     }, { passive: true });
 
     document.addEventListener('keydown', async event => {
@@ -458,11 +578,10 @@
             playSound();
             track('firework', { source: 'key' });
         } else if (/^(Digit|Numpad)\d$/.test(key)) {
-            const kind = fx.kinds[(Number(key.slice(-1)) + 9) % 10];
-            if (!fx.available().includes(kind)) return notify('Unlocks closer to midnight');
-            fx.fire(innerWidth * (.18 + Math.random() * .64), innerHeight * .3, { kind });
-            playSound();
-            track('firework', { source: 'number', kind });
+            special(specials.kinds[(Number(key.slice(-1)) + 9) % 10], {}, 'key');
+        } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+            event.preventDefault();
+            special(key === 'ArrowUp' ? 'geyser' : 'shower', {}, 'key');
         } else if (key === 'KeyM') {
             toggleSound();
         } else if (key === 'KeyF') {

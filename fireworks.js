@@ -119,42 +119,7 @@
         }
         return points;
     }).flat();
-    const ringShape = Array.from({ length: 64 }, (_, i) => {
-        const angle = i / 64 * Math.PI * 2;
-        return { x: Math.cos(angle), y: Math.sin(angle) };
-    });
-    // Five points: walk the outline between alternating outer and inner corners.
-    const starShape = Array.from({ length: 80 }, (_, i) => {
-        const [from, to] = [Math.floor(i / 8), Math.floor(i / 8) + 1].map(corner => {
-            const angle = corner / 10 * Math.PI * 2 - Math.PI / 2;
-            const reach = corner % 2 ? 0.42 : 1;
-            return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
-        });
-        const t = i % 8 / 8;
-        return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-    });
-    const spiralShape = Array.from({ length: 90 }, (_, i) => {
-        const reach = 0.1 + 0.9 * (i % 30) / 29;
-        const angle = Math.floor(i / 30) * Math.PI * 2 / 3 + reach * 4;
-        return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
-    });
-    // A face: the rim, two eyes and a smile.
-    const smileyShape = [
-        ...ringShape,
-        ...[-0.35, 0.35].flatMap(x => Array.from({ length: 6 }, (_, i) => (
-            { x: x + Math.cos(i) * 0.07, y: -0.3 + Math.sin(i) * 0.07 }))),
-        ...Array.from({ length: 24 }, (_, i) => {
-            const angle = Math.PI * (0.18 + 0.64 * i / 23);
-            return { x: Math.cos(angle) * 0.6, y: Math.sin(angle) * 0.6 };
-        }),
-    ];
-    // Four leaves around the middle.
-    const cloverShape = Array.from({ length: 80 }, (_, i) => {
-        const angle = i / 80 * Math.PI * 2;
-        const reach = Math.sqrt(Math.abs(Math.sin(2 * angle)));
-        return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
-    });
-    const shapes = { clover: cloverShape, spiral: spiralShape, smiley: smileyShape, heart: heartShape, snowflake: snowflakeShape, ring: ringShape, star: starShape };
+    const shapes = { heart: heartShape, snowflake: snowflakeShape };
 
     // Relative ray count, gravity, trail length in seconds, lifetime, and the share of rays in the inner core.
     const styles = {
@@ -163,14 +128,6 @@
         willow: { count: 0.75, gravity: 0.115, trail: 1.9, life: 3.4, core: 0 },
         heart: { count: 1, gravity: 0.07, trail: 0.2, life: 2.2, core: 0 },
         snowflake: { count: 1, gravity: 0.03, trail: 0.1, life: 2.4, core: 0 },
-        ring: { count: 1, gravity: 0.08, trail: 0.3, life: 2.2, core: 0 },
-        star: { count: 1, gravity: 0.05, trail: 0.15, life: 2.3, core: 0 },
-        dandelion: { count: 1.5, gravity: 0.05, trail: 0.18, life: 2.4, core: 0.25 },
-        clover: { count: 1, gravity: 0.05, trail: 0.15, life: 2.3, core: 0 },
-        chrysanthemum: { count: 1.2, gravity: 0.1, trail: 1.2, life: 2.6, core: 0.2 },
-        spiral: { count: 1, gravity: 0.05, trail: 0.2, life: 2.3, core: 0 },
-        smiley: { count: 1, gravity: 0.03, trail: 0.1, life: 2.5, core: 0 },
-        palm: { count: 0.2, gravity: 0.2, trail: 1.2, life: 2.8, core: 0 },
     };
 
     function shell(x, y, time, radius, tint, { launch = false, kind = 'peony' } = {}) {
@@ -519,7 +476,7 @@
             const power = Math.min(1, age * 14) * Math.exp(-1.9 * age) * Math.min(1.2, radius / size);
             if (age > 0 && power > 0.02) list.push({ x, y, tint, power });
         }
-        return list;
+        return list.concat(window.midnightShow?.lights() ?? []);
     }
 
     function draw(now) {
@@ -578,33 +535,14 @@
         }
     }
 
-    // A taste before midnight: one more kind at each step of the last day.
-    // The rest are saved for the new year.
-    function unlocked() {
-        const left = window.fireworks.remaining ?? Infinity;
-        const stages = [86400000, 43200000, 21600000, 10800000, 3600000, 600000].filter(ahead => left <= ahead).length;
-        return kinds.slice(0, 1 + stages);
-    }
-
     function burst(x, y, power = 0) {
         const now = start();
         const heart = power >= 1;
         const radius = size * (heart ? 1.42 : random(0.9, 1.2) + power * 0.36);
         // The grand effects first appear at midnight.
         const party = document.body.dataset.stage === 'party';
-        const kind = heart ? 'heart' : pick(party ? [...kinds, 'double'] : unlocked());
+        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake'] : ['peony']);
         shell(x, y, now, radius, heart ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette), { kind });
-    }
-
-    // In unlock order: the first ones open before midnight.
-    const kinds = ['peony', 'double', 'dandelion', 'clover', 'chrysanthemum', 'willow', 'snowflake', 'ring', 'star', 'palm', 'spiral', 'smiley'];
-    const available = () => document.body.dataset.stage === 'party' ? kinds : unlocked();
-
-    // One chosen shell. A delay shows its rocket climbing first.
-    function fire(x, y, { kind = 'peony', radius, scale = 1, delay = 0 } = {}) {
-        const tint = kind === 'heart' ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette);
-        const now = start();
-        shell(x, y, now + delay, radius ?? size * scale, tint, { launch: delay > 0, kind });
     }
 
     function writeYear(year, element) {
@@ -634,7 +572,8 @@
         ctx.clearRect(0, 0, innerWidth, innerHeight);
     }
 
-    function show() {
+    // The full show brings its own shells and needs only the confetti.
+    function show(withShells = true) {
         const now = start();
         shells.length = 0;
         const portrait = innerHeight > innerWidth;
@@ -651,7 +590,7 @@
             [6000, 0.5, 0.1, 1.1, gold, 'willow'],
         ];
         for (const [delay, x, y, scale, tint, kind] of sequence) {
-            if (reduced.matches && delay > 550) break;
+            if (!withShells || reduced.matches && delay > 550) break;
             shell(x * innerWidth, y * innerHeight, now + (reduced.matches ? 0 : delay),
                 size * scale, tint, { launch: delay > 0, kind });
         }
@@ -662,5 +601,6 @@
         }));
     }
 
-    window.fireworks = { burst, fire, kinds, available, show, writeYear, charge, trace, release, fountain, stopFountain, swirl, clear, lights };
+    window.fireworks = { burst, show, writeYear, charge, trace, release, fountain, stopFountain, swirl, clear, lights,
+        tints: { gold, ivory, peach, ice, rose, mint, violet } };
 })();
