@@ -570,6 +570,16 @@
         shell(x, y, now, radius, heart ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette), { kind });
     }
 
+    const kinds = ['peony', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'];
+    const available = () => document.body.dataset.stage === 'party' ? kinds : unlocked();
+
+    // One chosen shell. A delay shows its rocket climbing first.
+    function fire(x, y, { kind = 'peony', radius, scale = 1, delay = 0 } = {}) {
+        const tint = kind === 'heart' ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette);
+        const now = start();
+        shell(x, y, now + delay, radius ?? size * scale, tint, { launch: delay > 0, kind });
+    }
+
     function writeYear(year, element) {
         if (reduced.matches) return;
         clearYear();
@@ -625,5 +635,5 @@
         }));
     }
 
-    window.fireworks = { burst, show, writeYear, charge, trace, release, fountain, stopFountain, swirl, clear, lights };
+    window.fireworks = { burst, fire, kinds, available, show, writeYear, charge, trace, release, fountain, stopFountain, swirl, clear, lights };
 })();

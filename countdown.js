@@ -172,11 +172,17 @@
         hint.textContent,
         'Hold and release when the ring turns pink',
         'Press and hold a fountain by the lake',
+        'Double tap for a grand burst',
+        'Swipe up to launch a rocket',
+        'Draw a circle to make a ring',
+        'Hold for three seconds for a heart finale',
     ];
+    if (matchMedia('(pointer: coarse)').matches) tips.push('Touch with two fingers', 'Shake your phone for a volley');
     if (matchMedia('(pointer: fine)').matches) tips.push(
         'Hold the right mouse button to spray sparks',
         'Scroll to spin the stars',
         'Hold the left and right arrow keys to light both fountains',
+        'Keys 1 to 7 pick a firework',
         'M for sound  ·  F for fullscreen',
     );
     let tipIndex = 0;
@@ -288,6 +294,77 @@
         if (event.detail) shareButton.blur();
     });
 
+    function volley(count, kind) {
+        for (let i = 0; i < count; ++i) {
+            fx.fire(innerWidth * (.15 + Math.random() * .7), innerHeight * (.14 + Math.random() * .3),
+                { kind: kind ?? 'peony', delay: i * 220 });
+        }
+    }
+
+    // A circle keeps one distance from its middle and goes (nearly) all the way around.
+    function circleOf(path) {
+        if (path.length < 12) return null;
+        const x = path.reduce((sum, p) => sum + p.x, 0) / path.length;
+        const y = path.reduce((sum, p) => sum + p.y, 0) / path.length;
+        const radii = path.map(p => Math.hypot(p.x - x, p.y - y));
+        const radius = radii.reduce((sum, r) => sum + r, 0) / radii.length;
+        if (radius < 30 || radii.some(r => Math.abs(r - radius) > radius * .4)) return null;
+        let turned = 0;
+        for (let i = 1; i < path.length; ++i) {
+            const step = Math.atan2(path[i].y - y, path[i].x - x) - Math.atan2(path[i - 1].y - y, path[i - 1].x - x);
+            turned += Math.atan2(Math.sin(step), Math.cos(step));
+        }
+        return Math.abs(turned) > 5.2 ? { x, y, radius } : null;
+    }
+
+    let lastTap;
+    function finish(x, y, elapsed, start, path, timeStamp) {
+        const dx = x - start.x;
+        const dy = y - start.y;
+        const still = path.every(p => Math.hypot(p.x - start.x, p.y - start.y) < 15);
+        const circle = circleOf(path);
+        const previous = lastTap;
+        lastTap = null;
+        if (circle) {
+            fx.fire(circle.x, circle.y, { kind: 'ring', radius: circle.radius });
+            return track('circle');
+        }
+        if (elapsed < 350 && dy < -100 && Math.abs(dx) < -dy * .7) {
+            fx.fire(x + dx * .5, Math.max(innerHeight * .12, y + dy), { kind: 'peony', delay: 550 });
+            return track('rocket');
+        }
+        if (still && elapsed >= 3000) {
+            volley(6, 'heart');
+            return track('heart_finale');
+        }
+        if (still && elapsed < 300) {
+            if (previous && timeStamp - previous.timeStamp < 350 && Math.hypot(x - previous.x, y - previous.y) < 40) {
+                fx.fire(x, y, { kind: 'double', scale: 1.5 });
+                fx.fire(x, y, { kind: 'peony', scale: .9, delay: 180 });
+                return track('double_tap');
+            }
+            lastTap = { x, y, timeStamp };
+        }
+        fx.burst(x, y, Math.min(1, elapsed / 1250));
+        track('firework', { source: 'tap' });
+    }
+
+    // A shake sets off a volley. iPhones only report motion after the visitor allows it.
+    let lastShake = 0;
+    addEventListener('devicemotion', event => {
+        const { x, y, z } = event.acceleration ?? {};
+        if (Math.hypot(x ?? 0, y ?? 0, z ?? 0) < 18 || event.timeStamp - lastShake < 2000) return;
+        lastShake = event.timeStamp;
+        volley(5);
+        playSound();
+        track('shake');
+    });
+    if (matchMedia('(pointer: coarse)').matches) {
+        document.addEventListener('click', () => {
+            window.DeviceMotionEvent?.requestPermission?.().catch(() => {});
+        }, { once: true });
+    }
+
     // Capture the pointer so dragging across the digits still draws one stroke.
     let press;
     function stopPress() {
@@ -303,11 +380,20 @@
 
     document.addEventListener('contextmenu', event => event.preventDefault());
     document.addEventListener('pointerdown', event => {
+        if (!event.isPrimary && event.pointerType === 'touch' && press?.button === 0) {
+            const first = { x: press.x, y: press.y };
+            stopPress();
+            fx.burst(first.x, first.y, .5);
+            fx.burst(event.clientX, event.clientY, .5);
+            playSound();
+            track('two_fingers');
+            return;
+        }
         if (!event.isPrimary || ![0, 2].includes(event.button) || event.target.closest('button, a')) return;
         event.preventDefault();
         stopPress();
         const { clientX: x, clientY: y, pointerId, timeStamp, button } = event;
-        press = { x, y, pointerId, timeStamp, button };
+        press = { x, y, pointerId, timeStamp, button, start: { x, y }, path: [{ x, y }] };
         document.body.setPointerCapture(pointerId);
         const fountain = button === 0 && fountainAt(x, y);
         if (fountain) {
@@ -328,6 +414,7 @@
         if (press?.pointerId !== event.pointerId) return;
         press.x = event.clientX;
         press.y = event.clientY;
+        if (press.path.length < 600) press.path.push({ x: press.x, y: press.y });
         if (press.button === 0) {
             fx.trace(press.x, press.y);
             if (!press.drawn) track('draw');
@@ -336,14 +423,13 @@
     });
     document.addEventListener('pointerup', event => {
         if (press?.pointerId !== event.pointerId) return;
-        const { timeStamp, button, fountain } = press;
+        const { timeStamp, button, fountain, start, path } = press;
         stopPress();
         if (button !== 0 || fountain) return;
         const { clientX: x, clientY: y } = event;
         const elapsed = event.timeStamp - timeStamp;
-        fx.burst(x, y, Math.min(1, elapsed / 1250));
+        finish(x, y, elapsed, start, path, event.timeStamp);
         playSound();
-        track('firework', { source: 'tap' });
     });
     document.addEventListener('pointercancel', stopPress);
     document.body.addEventListener('lostpointercapture', stopPress);
@@ -371,6 +457,12 @@
             fx.burst(innerWidth * (.18 + Math.random() * .64), innerHeight * .3);
             playSound();
             track('firework', { source: 'key' });
+        } else if (/^(Digit|Numpad)[1-7]$/.test(key)) {
+            const kind = fx.kinds[key.slice(-1) - 1];
+            if (!fx.available().includes(kind)) return notify('Unlocks closer to midnight');
+            fx.fire(innerWidth * (.18 + Math.random() * .64), innerHeight * .3, { kind });
+            playSound();
+            track('firework', { source: 'number', kind });
         } else if (key === 'KeyM') {
             toggleSound();
         } else if (key === 'KeyF') {

@@ -21,6 +21,13 @@ The greeting stays on screen throughout January 1. Opening the page within the f
 | Press and hold a fountain on the lake | Run that fountain until you release it. |
 | Hold `←` or `→` | Run the left or right fountain. Hold both keys to run both fountains. |
 | `Space` | Launch one firework. |
+| Double tap | A grand double burst. |
+| Swipe up quickly | Launch a rocket. |
+| Draw a circle | A ring of that size. |
+| Two fingers | Two fireworks at once. |
+| Shake the phone | A volley. |
+| Hold for three seconds | A heart finale. |
+| `1` to `7` | Pick a firework kind, once unlocked. |
 | `M` or the speaker button | Turn sound on or off. |
 | The share button | Open the device's share menu, or copy the link where there is none. |
 | `F` | Enter or exit full screen in supported browsers. |
