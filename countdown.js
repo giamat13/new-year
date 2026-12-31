@@ -294,7 +294,7 @@
 
     document.addEventListener('contextmenu', event => event.preventDefault());
     document.addEventListener('pointerdown', event => {
-        if (!event.isPrimary || ![0, 2].includes(event.button) || event.target.closest('button')) return;
+        if (!event.isPrimary || ![0, 2].includes(event.button) || event.target.closest('button, a')) return;
         event.preventDefault();
         stopPress();
         const { clientX: x, clientY: y, pointerId, timeStamp, button } = event;
