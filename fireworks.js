@@ -552,13 +552,20 @@
         }
     }
 
+    // In the last hour one more kind joins every ten minutes.
+    function unlocked() {
+        const kinds = ['peony', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'];
+        const left = window.fireworks.remaining ?? Infinity;
+        return kinds.slice(0, 1 + Math.min(6, Math.max(0, Math.ceil((3600000 - left) / 600000))));
+    }
+
     function burst(x, y, power = 0) {
         const now = start();
         const heart = power >= 1;
         const radius = size * (heart ? 1.42 : random(0.9, 1.2) + power * 0.36);
         // The grand effects first appear at midnight.
         const party = document.body.dataset.stage === 'party';
-        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'] : ['peony']);
+        const kind = heart ? 'heart' : pick(party ? ['peony', 'double', 'double', 'willow', 'snowflake', 'ring', 'star', 'palm'] : unlocked());
         shell(x, y, now, radius, heart ? rose : kind === 'willow' ? gold : kind === 'snowflake' ? ice : pick(palette), { kind });
     }
 

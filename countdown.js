@@ -124,6 +124,7 @@
         const year = date.getFullYear() + (newYearsDay ? 0 : 1);
         const midnight = new Date(year, 0, 1).getTime();
         const remaining = midnight - now;
+        fx.remaining = remaining; // Unlocks more firework kinds as midnight nears.
         const seconds = Math.ceil(remaining / 1000);
         const next = seconds <= 0 ? 'party' : seconds <= 10 ? 'final' : 'counting';
         if (next !== mode || byId('year').textContent !== String(year)) setStage(next, year, now);
