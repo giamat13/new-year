@@ -364,7 +364,7 @@ footer {
     cursor: pointer;
 }
 #share { right: calc(max(14px, env(safe-area-inset-right)) + 54px); }
-#edition, #garmin {
+#edition {
     position: fixed;
     z-index: 2;
     top: max(14px, env(safe-area-inset-top));
@@ -380,8 +380,7 @@ footer {
     text-decoration: none;
 }
 #edition { right: calc(max(14px, env(safe-area-inset-right)) + 108px); }
-#garmin { left: max(14px, env(safe-area-inset-left)); }
-#edition:focus-visible, #garmin:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#edition:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 #sound[aria-pressed="true"] { color: var(--gold); border-color: currentColor; }
 #sound:focus-visible, #share:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 #sound[aria-pressed="true"] .off, #sound[aria-pressed="false"] .on { display: none; }
@@ -533,7 +532,7 @@ footer {
     #tutorial p b { font-size: 16px; }
     #tutorial p span { font-size: 14px; }
     #tutorial .progress { margin: 7px 0 5px; }
-    #edition, #garmin { padding: 0 10px; font-size: 12.5px; }
+    #edition { padding: 0 10px; font-size: 12.5px; }
 }
 
 @media (max-width: 360px) {
